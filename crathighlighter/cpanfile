@@ -8,6 +8,11 @@ requires 'LWP::Protocol::https';
 on 'test' => sub {
   requires 'Test::Fatal';
   requires 'Test::Perl::Critic';
+  # Extra Perl::Critic policies named in the author's ~/.perlcriticrc
+  requires 'Perl::Critic::Bangs';
+  requires 'Perl::Critic::Pulp';
+  requires 'Perl::Critic::Community';
+  requires 'Perl::Critic::TooMuchCode';
   requires 'Test::Pod';
   requires 'Test::Pod::Coverage';
 };
