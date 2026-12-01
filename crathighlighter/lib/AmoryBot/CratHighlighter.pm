@@ -116,7 +116,7 @@ sub findLocalGroupMembers {
     # <https://phabricator.wikimedia.org/T212268>), and doesn't have
     # autoconfirmed.  That means it would get removed.  Also, there are several
     # bots with sysop rights; those get taken care of, because while they don't
-    # have autoconfirmed, they *do* have bot, which gets removed in stead.
+    # have autoconfirmed, they *do* have bot, which gets removed instead.
     # Still, that's kind of fragile, and one can imagine some annoying future
     # where administrator replaces sysop or some other such thing.  It's faster
     # to do 3 and just add in the "Edit filter" user as I did before, but this
