@@ -3,6 +3,7 @@ requires 'Log::Log4perl';
 requires 'Git::Repository';
 requires 'MediaWiki::API';
 requires 'File::Slurper';
+requires 'LWP::Protocol::https';
 
 on 'test' => sub {
   requires 'Test::Fatal';
