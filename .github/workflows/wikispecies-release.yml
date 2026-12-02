@@ -1,12 +1,12 @@
-name: crathighlighter-release
+name: wikispecies-release
 
 on:
   push:
     branches:
       - main
     paths:
-      - crathighlighter/**
-      - .github/workflows/crat-**
+      - wikispecies/**
+      - .github/workflows/wikispecies-**
 
 permissions:
   contents: read
@@ -18,7 +18,7 @@ jobs:
       matrix:
         os: ["ubuntu-latest", "macos-latest"]
         perl: ["5.36", "5.40"]
-    name: Perl macOS
+    name: Perl ${{ matrix.os }} ${{ matrix.perl }}
 
     steps:
       - uses: actions/checkout@v6
@@ -29,21 +29,13 @@ jobs:
           perl-version: ${{ matrix.perl }}
           install-modules-with: cpm
           install-modules-args: --with-test --no-test
-          working-directory: ./crathighlighter
+          working-directory: ./wikispecies
 
       - name: Verify Perl
         run: perl -V
 
-      - name: Check git status
-        run: |
-          git status
-          git diff
-          du -hc
-          ls -l **
-
-
       - name: Run tests
         env:
           RELEASE_TESTING: 1
-        working-directory: ./crathighlighter
+        working-directory: ./wikispecies
         run: prove -l

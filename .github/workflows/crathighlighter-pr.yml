@@ -1,0 +1,39 @@
+name: crathighlighter-pr
+
+on:
+  push:
+    branches-ignore:
+      - main
+    paths:
+      - crathighlighter/**
+      - .github/workflows/crathighlighter-**
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: ["ubuntu-latest", "macos-latest"]
+        perl: ["5.36", "5.40"]
+    name: Perl ${{ matrix.os }} ${{ matrix.perl }}
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Set up Perl and dependencies
+        uses: shogo82148/actions-setup-perl@v1
+        with:
+          perl-version: ${{ matrix.perl }}
+          install-modules-with: cpm
+          install-modules-args: --with-test --no-test
+          working-directory: ./crathighlighter
+
+      - name: Verify Perl
+        run: perl -V
+
+      - name: Run tests
+        working-directory: ./crathighlighter
+        run: prove -l
