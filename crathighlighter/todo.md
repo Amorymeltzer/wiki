@@ -21,7 +21,6 @@
 - [ ] Test `File::Slurper` imports, and better check in main script (`-R`, `-W`, `-e`, `-f`, `-s`).  See <https://rt.cpan.org/Public/Bug/Display.html?id=114341> and <https://github.com/Leont/file-slurp-sane/issues/9>
 - [ ] Something better when the JSON is invalid.  Dies at `my ($fileState, $fileAdded, $fileRemoved) = cmpJSON(\%queryHash, $jsonTemplate->decode($fileJSON));` with `FATAL: malformed JSON string, neither tag, array, object, number, string or atom, at character offset 0 (before "(end of string)") at ...`.  I could do something better there?
 - [ ] Handle log file not existing: the line `Log::Log4perl->easy_init(configLogging("$scriptDir/log.log", $opts{L}));` will die with `Log file '..../wiki/crathighlighter/log.log' does not exist: No such file or directory at ..../wiki/crathighlighter/cratHighlighterSubpages.pl line 37.`
-- [ ] Deal with UTF8 `wide character in say`
 
 ## Speedups
 

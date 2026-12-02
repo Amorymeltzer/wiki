@@ -7,6 +7,7 @@
 
 use 5.036;
 use English;
+use autodie qw(binmode);
 
 use Getopt::Long qw(GetOptions);
 
@@ -27,6 +28,9 @@ BEGIN {
 # Allow script to be run from elsewhere by prepending the local library to @INC
 use lib $scriptDir.'/lib';
 use AmoryBot::CratHighlighter qw(:all);
+
+# Output to terminal in utf-8, Alaa and Torai friendly
+binmode STDOUT, ':encoding(UTF-8)';
 
 use Log::Log4perl qw(:easy);
 use JSON::MaybeXS ();
