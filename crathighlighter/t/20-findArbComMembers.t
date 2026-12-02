@@ -25,6 +25,7 @@ my %quirks    = (
   capitalUser  => ["#{{User|Foo}}\n",                                                                                                    ['Foo']],
   spacedPipe   => ["# {{ user | Foo }}\n",                                                                                               ['Foo']],
   electBare    => ["#{{user|Foo}}\n'''Arbitrators-elect'''\n#Bar\n",                                                                     ['Foo']],
+  divElect     => ["#{{user|Foo}}\n<div id=\"Elect\">\n#{{user|Bar}}\n",                                                                 ['Foo']],
   introNote    => ["Intro <!--\"Outgoing arbitrators\" are arbitrators who are elected-->\n#{{user|Foo}}\n#{{user|Bar}}\n",              ['Bar', 'Foo']]
 
 );
