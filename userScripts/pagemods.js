@@ -46,7 +46,7 @@ $(function () {
 		document.getElementById('wpDiff').click();
 	} else if (mw.util.getParamValue('copyrev') === 'yes' && mw.config.get('wgAction') === 'edit') {
 		var ctxt = document.editform.wpTextbox1;
-		ctxt.value = ctxt.value.replace(/\{\{(copy(vio|right)-)?(revdel|histpurge)(-copyvio)?(\n?\|.*)*\n?}}\n?/i, '');
+		ctxt.value = ctxt.value.replace(/\{\{(copy(vio|right)-)?(revdel|histpurge)(-copyvio)?(?:\n?\|[^\n}]*)*\n?}}\n?/i, '');
 
 		document.editform.wpSummary.value = 'Revision delete done, removing copyvio template';
 		document.getElementById('wpMinoredit').checked = false;
