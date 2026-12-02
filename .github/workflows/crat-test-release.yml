@@ -20,7 +20,7 @@ jobs:
     name: Perl macOS
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       - name: Set up Perl and dependencies
         uses: shogo82148/actions-setup-perl@v1
@@ -32,6 +32,12 @@ jobs:
 
       - name: Verify Perl
         run: perl -V
+
+      - name: Check git status
+        run: |
+          git status
+          git diff
+
 
       - name: Run tests
         env:
