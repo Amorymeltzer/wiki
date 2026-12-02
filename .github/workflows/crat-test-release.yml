@@ -38,6 +38,8 @@ jobs:
         run: |
           git status
           git diff
+          du -hc
+          ls -l **
 
 
       - name: Run tests
