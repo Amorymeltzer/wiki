@@ -3,20 +3,19 @@
 # Licensed under the WTFPL http://www.wtfpl.net/
 # Make a list of links to various Wikispecies pages
 
-use 5.006;
-use strict;
-use warnings;
+use 5.036;
+use autodie;
 
 if (@ARGV != 1) {
   print "Usage: makeWikiSpeciesLinks.pl <species_list.txt>\n";
   exit;
 }
 
-open my $list, '<', "$ARGV[0]" or die $!;
+open my $list, '<', "$ARGV[0]";
 
-while (<$list>) {
-  chomp;
-  print "https://species.wikimedia.org/wiki/$_\n";
+while (my $line = <$list>) {
+  chomp $line;
+  print "https://species.wikimedia.org/wiki/$line\n";
 }
 
-close $list or die $!;
+close $list;

@@ -4,7 +4,7 @@ use strict;
 use warnings;
 use Test::More;
 
-use Wikispecies::GenusSpecies;
+use Wikispecies::GenusSpecies qw(noVars noParens rmOdds compareGP);
 
 # Match titles to whether they work or not
 my %titles = (

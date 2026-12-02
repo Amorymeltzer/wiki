@@ -23,7 +23,6 @@ our $VERSION = '0.01';
 use Exporter 'import';
 our @EXPORT_OK = qw(noParens rmOdds noVars compareGP);
 our %EXPORT_TAGS = ( all => \@EXPORT_OK);
-our @EXPORT = qw(noParens rmOdds noVars compareGP);
 
 
 =head1 SYNOPSIS
