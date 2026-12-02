@@ -15,11 +15,11 @@ AmoryBot::CratHighlighter
 
 =head1 VERSION
 
-Version 0.8.8
+Version 0.8.9
 
 =cut
 
-our $VERSION = '0.8.8';
+our $VERSION = '0.8.9';
 
 # Actually allow methods to be exported
 use Exporter 'import';
@@ -30,6 +30,11 @@ our %EXPORT_TAGS = (all => \@EXPORT_OK);
 # Common error messages
 my $errData = 'Missing data';
 my $errPage = 'No page data in query result';
+
+# Maximum number of Committee members.  Potentially changed any given year as a
+# result of the latest [[WP:ACERFC]].  Used in findArbComMembers to warn if we
+# get too many because of formatting changes.
+my $maxArbs = 15;
 
 =head1 EXPORTS
 
@@ -136,7 +141,9 @@ sub findLocalGroupMembers {
 =head2 findArbComMembers
 
 Process each line of the specific ArbCom page's content to get the users listed.
-Returns a reference to a hash.
+Returns a reference to a hash.  Complains if more than the expected number of
+members is found, as that's likely a parsing issue.  Gotta check in with
+[[WP:ACERFC]] now and then, though.
 
 =cut
 
@@ -164,6 +171,11 @@ sub findArbComMembers {
       last;
     }
   }
+
+  # Die if we have too many Arbs, probably a case of styling changes
+  my $count = keys %tmpData;
+  croak "Found $count ArbCom members, the max is $maxArbs" if $count > $maxArbs;
+
   return \%tmpData;
 }
 

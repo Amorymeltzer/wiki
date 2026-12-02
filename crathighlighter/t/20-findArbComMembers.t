@@ -30,11 +30,10 @@ my %quirks    = (
 
 );
 
-plan tests => 1 + scalar @testFiles + scalar keys %quirks;
+plan tests => 4 + scalar @testFiles + scalar keys %quirks;
 
 # Bad data
 like(exception {findArbComMembers()}, qr/Missing data/, 'No data');
-
 
 # Official list compared to testing pages, minor changes to handle sorting
 # differences and resignations
@@ -54,3 +53,14 @@ foreach my $quirk (sort keys %quirks) {
   my @users = sort keys %{findArbComMembers($quirks{$quirk}[0])};
   is_deeply(\@users, $quirks{$quirk}[1], $quirk);
 }
+
+# Test the membership limits
+my $fifteen = join q{}, map {"#{{user|Arb$_}}\n"} 1 .. 15;
+is(scalar keys %{findArbComMembers($fifteen)}, 15, 'Full Committee');
+like(exception {findArbComMembers($fifteen."#{{user|Arb16}}\n")}, qr/Found 16 ArbCom members, the max is 15/, 'Too many');
+
+# Try to mimic a Realistic leak by restyling a page so the Arbs-elect are let
+# through.  This language is believable though?
+my $leaky = read_text('t/arbcom_members_elect.txt');
+$leaky =~ s/Arbitrators-elect/Arbitrators-designate/;
+like(exception {findArbComMembers($leaky)}, qr/Found 17 ArbCom members/, 'Unrecognized elect heading leaks and croaks');
