@@ -1,3 +1,5 @@
 *.json
 !t/*.json
 *.log
+# Get around a dirty git on GitHub workflow, Perl modules installed to local/
+local/
