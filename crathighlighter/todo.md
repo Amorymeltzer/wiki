@@ -8,6 +8,7 @@
 - [ ] Consider retry?  Or does it just complicate my set up?
 - [ ] Catch login errors?  Something weird.
 - [ ] Note temporary access grants?
+- [ ] Test jobs.yaml?
 
 ## Main script
 
