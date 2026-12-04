@@ -3,8 +3,9 @@ package AmoryBot::CratHighlighter;
 use 5.036;
 
 use English;
-use Carp  qw(croak);
-use POSIX qw(strftime);
+use autodie qw(close);
+use Carp    qw(carp croak);
+use POSIX   qw(strftime);
 
 # Only needed in buildNote
 use List::Util qw(uniqstr);
@@ -15,11 +16,11 @@ AmoryBot::CratHighlighter
 
 =head1 VERSION
 
-Version 0.8.9
+Version 0.8.10
 
 =cut
 
-our $VERSION = '0.8.9';
+our $VERSION = '0.8.10';
 
 # Actually allow methods to be exported
 use Exporter 'import';
@@ -505,9 +506,13 @@ sub configLogging {
 
   # easy_init doesn't check the file is actually writable, so do it ourselves.
   # Won't help if the whole filesystem is read-only, but whaddaya gonna do?
-  # Pretty sure autodie doesn't cover file checks like -W.  Double quotes around
-  # $ERRNO prevents Carp from clobbering
-  -e $logfile or croak "Log file '$logfile' does not exist: $ERRNO";
+  # autodie doesn't cover file checks like -W, but I want the croak/carp anyway.
+  # Double quotes around $ERRNO prevents Carp from clobbering.
+  if (!-e $logfile) {
+    open my $logFH, '>>', $logfile or croak "Log file '$logfile' does not exist and could not be created: $ERRNO";
+    close $logFH;
+    carp "Log file '$logfile' did not exist; created it";
+  }
   -W $logfile or croak "Log file '$logfile' is not writable";
 
   my $infoLog = {level  => $quiet ? 'OFF' : 'INFO',

@@ -6,21 +6,21 @@ use 5.036;
 use English;
 use autodie;
 
-use File::Temp    qw(tempfile);
+use File::Temp    qw(tempdir tempfile);
 use Log::Log4perl qw(:easy);
 
 use AmoryBot::CratHighlighter qw (configLogging);
 use Test::More;
 use Test::Fatal qw(exception);
 
-plan tests => 12;
+plan tests => 18;
 
 
 # Bad data
 like(exception {configLogging()}, qr/Missing data/, 'No logfile');
 # Nonexistent aka not writable
 my $fake = '/fake-path/log.log';
-like(exception {configLogging($fake)}, qr/Log file '$fake' does not exist: No such file or directory/, 'Nonexistent logfile');
+like(exception {configLogging($fake)}, qr/Log file '$fake' does not exist and could not be created: No such file or directory/, 'Nonexistent logfile');
 # Create an unreadable file
 my ($fh, $unreadable) = tempfile(UNLINK => 1);
 close $fh;
@@ -28,6 +28,25 @@ chmod 0000, $unreadable;
 like(exception {configLogging($unreadable)}, qr/Log file '.*?' is not writable/i, 'Unwritable logfile');
 # Clean up
 chmod 0644, $unreadable;
+
+
+# A missing logfile gets created, with a warning, rather than dying
+my $dir    = tempdir(CLEANUP => 1);
+my $newLog = "$dir/log.log";
+my @warns;
+{
+  local $SIG{__WARN__} = sub {push @warns, @_};
+  is(exception {configLogging($newLog)}, undef, 'Missing logfile: no dying or croaking');
+  ok(-e $newLog, 'Missing logfile: created');
+  ok(-z $newLog, 'Missing logfile: empty');
+  is(scalar @warns, 1, 'Missing logfile: just the warning, actually');
+  like($warns[0], qr/Log file '\Q$newLog\E' did not exist; created it/, 'Missing logfile: creation with warning');
+
+  # Doesn't complain again now that it was created
+  @warns = ();
+  configLogging($newLog);
+  is(scalar @warns, 0, 'Existing logfile: no warning');
+}
 
 my (undef, $configFile) = tempfile(UNLINK => 1);
 my $infoLayout       = '%d{yyyy-MM-dd HH:mm:ss} (%p): %m{indent}%n';
