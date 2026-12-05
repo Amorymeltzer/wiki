@@ -16,11 +16,11 @@ AmoryBot::CratHighlighter
 
 =head1 VERSION
 
-Version 0.8.10
+Version 0.8.11
 
 =cut
 
-our $VERSION = '0.8.10';
+our $VERSION = '0.8.11';
 
 # Actually allow methods to be exported
 use Exporter 'import';
@@ -591,17 +591,32 @@ the content of the first (ideally only?) page from the result.  Currently used
 by botShutoffs and getCurrentGroups in cratHighlighterSubpages.pl, which share
 the rvslots nonsense.
 
+Optionally, a second argument indicates is the normalized title of the page to
+check.  Necessary when there's more than one title being queried.  Croaks if
+that page isn't in the result, doesn't exist, or has no revisions.
+
 =cut
 
 sub getPageContent {
-  my $queryRef = shift;
+  my ($queryRef, $title) = @_;
   croak $errData if !$queryRef;
-  my $page = $queryRef->{pages}[0];
-  croak $errPage if !$page;
+
+  my $page;
+  if (defined $title) {
+    # Pick by title, not position
+    ($page) = grep {$_->{title} eq $title} @{$queryRef->{pages} // []};
+    croak "No page \"$title\" in query result" if !$page;
+    croak "Page \"$title\" does not exist on-wiki" if $page->{missing};
+  } else {
+    $page = $queryRef->{pages}[0];
+    croak $errPage if !$page;
+  }
 
   # Autovivifies if empty, but who cares?
   my $revision = $page->{revisions}[0];
-  croak 'No revision data in page query result' if !$revision;
+  if (!$revision) {
+    croak defined $title ? "No revision data for page \"$title\"" : 'No revision data in page query result';
+  }
 
   return $revision->{slots}->{main}->{content};
 }
