@@ -1,0 +1,23 @@
+{
+    "batchcomplete": true,
+    "query": {
+        "pages": [
+            {
+                "pageid": 84952076,
+                "ns": 4,
+                "title": "Wikipedia:Arbitration Committee/Members.json",
+                "revisions": [
+                    {
+                        "slots": {
+                            "main": {
+                                "contentmodel": "json",
+                                "contentformat": "application/json",
+                                "content": "[\n\t{\n\t\t\"user\": \"Aoidh\",\n\t\t\"status\": \"active\"\n\t},\n\t{\n\t\t\"user\": \"Asilvering\",\n\t\t\"status\": \"active\"\n\t},\n\t{\n\t\t\"user\": \"Cabayi\",\n\t\t\"status\": \"elect\"\n\t},\n\t{\n\t\t\"user\": \"CaptainEek\",\n\t\t\"status\": \"active\"\n\t},\n\t{\n\t\t\"user\": \"Daniel\",\n\t\t\"status\": \"active\"\n\t},\n\t{\n\t\t\"user\": \"Elli\",\n\t\t\"status\": \"active\"\n\t},\n\t{\n\t\t\"user\": \"Giraffer\",\n\t\t\"status\": \"elect\"\n\t},\n\t{\n\t\t\"user\": \"Girth Summit\",\n\t\t\"status\": \"active\"\n\t},\n\t{\n\t\t\"user\": \"Guerillero\",\n\t\t\"status\": \"active\"\n\t},\n\t{\n\t\t\"user\": \"HJ Mitchell\",\n\t\t\"status\": \"active\"\n\t},\n\t{\n\t\t\"user\": \"HouseBlaster\",\n\t\t\"status\": \"active\"\n\t},\n\t{\n\t\t\"user\": \"IronGargoyle\",\n\t\t\"status\": \"elect\"\n\t},\n\t{\n\t\t\"user\": \"Izno\",\n\t\t\"status\": \"active\"\n\t},\n\t{\n\t\t\"user\": \"KrakatoaKatie\",\n\t\t\"status\": \"active\"\n\t},\n\t{\n\t\t\"user\": \"Ponyo\",\n\t\t\"status\": \"elect\"\n\t},\n\t{\n\t\t\"user\": \"Rsjaffe\",\n\t\t\"status\": \"elect\"\n\t},\n\t{\n\t\t\"user\": \"ScottishFinnishRadish\",\n\t\t\"status\": \"active\"\n\t},\n\t{\n\t\t\"user\": \"Sdrqaz\",\n\t\t\"status\": \"inactive\"\n\t},\n\t{\n\t\t\"user\": \"SilverLocust\",\n\t\t\"status\": \"active\"\n\t},\n\t{\n\t\t\"user\": \"Theleekycauldron\",\n\t\t\"status\": \"active\"\n\t},\n\t{\n\t\t\"user\": \"Vanamonde93\",\n\t\t\"status\": \"elect\"\n\t}\n]"
+                            }
+                        }
+                    }
+                ]
+            }
+        ]
+    }
+}

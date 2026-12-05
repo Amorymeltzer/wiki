@@ -9,6 +9,8 @@ use POSIX   qw(strftime);
 
 # Used in buildNote and createEmail
 use List::Util qw(uniqstr);
+# Only needed in findArbComJSON
+use JSON::MaybeXS ();
 
 =head1 NAME
 
@@ -16,15 +18,15 @@ AmoryBot::CratHighlighter
 
 =head1 VERSION
 
-Version 0.8.11
+Version 0.8.12
 
 =cut
 
-our $VERSION = '0.8.11';
+our $VERSION = '0.8.12';
 
 # Actually allow methods to be exported
 use Exporter 'import';
-our @EXPORT_OK   = qw(processPagesData findStewardMembers findLocalGroupMembers findArbComMembers cmpJSON changeSummary oxfordComma mapGroups buildNote createEmail botShutoffs buildMW configLogging withTimestamp fetchAllUsers getPageContent mwErrorMessage apiWarnings emptyGroups dieNice);
+our @EXPORT_OK   = qw(processPagesData findStewardMembers findLocalGroupMembers findArbComMembers cmpJSON changeSummary oxfordComma mapGroups buildNote createEmail botShutoffs buildMW configLogging withTimestamp fetchAllUsers getPageContent mwErrorMessage apiWarnings emptyGroups dieNice findArbComJSON);
 our %EXPORT_TAGS = (all => \@EXPORT_OK);
 
 
@@ -48,6 +50,8 @@ my $maxArbs = 15;
 =item * L</findLocalGroupMembers>
 
 =item * L</findArbComMembers>
+
+=item * L</findArbComJSON>
 
 =item * L</cmpJSON>
 
@@ -142,9 +146,9 @@ sub findLocalGroupMembers {
 =head2 findArbComMembers
 
 Process each line of the specific ArbCom page's content to get the users listed.
-Returns a reference to a hash.  Complains if more than the expected number of
-members is found, as that's likely a parsing issue.  Gotta check in with
-[[WP:ACERFC]] now and then, though.
+Returns a reference to a hash.  Like L</findArbComJSON>, complains if more than
+the expected number of members is found, as that's likely a parsing issue; Gotta
+check in with [[WP:ACERFC]] now and then, though.
 
 =cut
 
@@ -179,6 +183,66 @@ sub findArbComMembers {
 
   return \%tmpData;
 }
+
+
+=head2 findArbComJSON
+
+Process the content of the JSON page listing ArbCom members: an array of
+objects, each with a C<user> and a C<status>, counting only members that are
+C<active> or C<inactive> as seated, ignoring anyone with the C<elect> status.
+Any other status croaks rather than guess, as does anything not shaped as
+expected.  Like L</findArbComMembers>, complains if more than the expected
+number of members is found, as that's likely a filtering issue; gotta check in
+with [[WP:ACERFC]] now and then, though.
+
+=cut
+
+sub findArbComJSON {
+  my $jsonText = shift;
+  croak $errData if !$jsonText;
+
+  my $entries;
+  my $jsonTemplate = JSON::MaybeXS->new(canonical => 1, indent => 1, space_after => 1);
+  # Try to decode.  Should use this style for main script errors FIXME TODO
+  if (!eval {$entries = $jsonTemplate->decode($jsonText); 1}) {
+    chomp(my $err = $EVAL_ERROR);
+    croak "Invalid ArbCom members JSON: $err";
+  }
+  croak 'ArbCom members JSON is not an array' if ref $entries ne 'ARRAY';
+
+  my %tmpData;
+  # Only count seated members
+  my %arbStatus = (active => 1, inactive => 1, elect => 0);
+  # Try to be rather thorough at each possible error
+  foreach my $idx (0 .. $#{$entries}) {
+    my $entry = $entries->[$idx];
+    croak "ArbCom members JSON entry $idx is not an object" if ref $entry ne 'HASH';
+
+    my ($user, $status) = $entry->@{qw(user status)};
+    ## no critic (ProhibitRefProtoOrProto).  Close but no cigar!
+    croak "ArbCom members JSON entry $idx has no user" if !defined $user || ref $user || $user !~ /\S/;
+
+    # Remove stray whitespace and underscores
+    $user =~ tr/_/ /;
+    $user =~ s/^\s+|\s+$//g;
+
+    croak "ArbCom members JSON entry $idx ($user) has no status" if !defined $status;
+    croak "ArbCom members JSON entry $idx ($user) has unknown status \"$status\"" if !exists $arbStatus{$status};
+
+    # Count if valid status.  Also means there's no issue if someone is listed
+    # more than once?
+    $tmpData{$user} = 1 if $arbStatus{$status};
+  }
+
+  # Die if we have too many Arbs, probably a case of the status filtering
+  my $count = keys %tmpData;
+  croak "Found $count ArbCom members, the max is $maxArbs" if $count > $maxArbs;
+
+  return \%tmpData;
+}
+
+
+
 
 
 =head2 processPagesData
