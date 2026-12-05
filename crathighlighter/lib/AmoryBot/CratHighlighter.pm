@@ -458,7 +458,9 @@ sub packageVersion {
 
 Take a MediaWiki::API object, add some things, return it.  Dumb AF way of
 getting around importing MediaWiki::API here, which I don't want to do
-for... reasons?  Whatever.  Minor testing abilities thanks to this.
+for... reasons?  Whatever.  Minor testing abilities thanks to this.  The
+retry_delay is short when being run interactively to speed things up, but stick
+with the longer 5 minute attempt if actually running.
 
 =cut
 
@@ -470,8 +472,11 @@ sub buildMW {
   my $cfg = $mw->{config};
   $cfg->{api_url}      = ${$opts}{url}   // 'https://en.wikipedia.org/w/api.php';
   $cfg->{retries}      = ${$opts}{retry} // 1;
-  $cfg->{retry_delay}  = ${$opts}{delay} // 300;
   $cfg->{use_http_get} = ${$opts}{get}   // 1;
+
+  # This is mostly for coverage
+  my $delay = $ENV{CRON} ? 300 : 10;
+  $cfg->{retry_delay}  = defined ${$opts}{delay} ? ${$opts}{delay} : $delay;
 
   # Add dieNice as the default on_error handler
   $cfg->{on_error} = $opts->{error} ? \&{$opts->{error}} : sub {dieNice($mw)};

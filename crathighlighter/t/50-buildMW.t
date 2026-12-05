@@ -13,7 +13,7 @@ my $user        = 'AmoryBot';
 my $agentString = 'MediaWiki::API/0.52';
 my $libVersion  = AmoryBot::CratHighlighter->packageVersion;
 my $shortUrl    = 'en-wp.org/wiki/User:';
-# These are hardcoded in the library
+# These are hardcoded in the library, but see note below about retry
 my %opts = (agent => $user,
 	    url   => 'https://en.wikipedia.org/w/api.php',
 	    retry => 1,
@@ -22,7 +22,7 @@ my %opts = (agent => $user,
 	    error => \&answer
 	   );
 
-plan tests => 3 + 3 * (1 + scalar keys %opts);
+plan tests => 4 + 4 * (1 + scalar keys %opts);
 
 
 # Bad object
@@ -32,18 +32,34 @@ like(exception {buildMW('string')}, qr/Wrong class, not 'MediaWiki::API'/, 'wron
 my $mw = new_ok('MediaWiki::API');
 
 my $count = 1;
-
-
 # Should make these more organized FIXME TODO
 $mw = buildMW($mw, \%opts);
 checkEntries($mw, \%opts);
 
-# E, none of the above
-$mw = buildMW(MediaWiki::API->new());
-delete @opts{qw(agent error)};
-checkEntries($mw, \%opts);
 
-# Different defaults
+# E, none of the above.  The retry_delay adjusts depending on $ENV{CRON} to be
+# longer or shorter.  count is 2
+{
+  local $ENV{CRON} = 1;
+  $mw = buildMW(MediaWiki::API->new());
+  delete @opts{qw(agent error)};
+  checkEntries($mw, \%opts);
+}
+
+{
+  # In case CRON is set, like in the Toolforge testing environment
+  delete local $ENV{CRON};
+
+  # Just defaults, retry_delay will be 10.  count is 3
+  $opts{delay} = 10;
+  $mw = buildMW(MediaWiki::API->new());
+  checkEntries($mw, \%opts);
+
+  # Shorter retry_delay when run by hand
+  is(buildMW(MediaWiki::API->new())->{config}{retry_delay}, 10, 'Interactive has shorter delay');
+}
+
+# Different defaults.  count is 4
 $opts{url}   = 'asdasd';
 $opts{retry} = '0';
 $opts{delay} = 404;
@@ -52,7 +68,6 @@ $opts{agent} = 'Amorymeltzer';
 $opts{error} = \&answers;
 $mw          = buildMW(MediaWiki::API->new(), \%opts);
 checkEntries($mw, \%opts);
-
 
 
 sub checkEntries {
@@ -64,7 +79,15 @@ sub checkEntries {
   my $cfg = $mw->{config};
   is($cfg->{api_url},      ${$opts}{url},   "api_url $count");
   is($cfg->{retries},      ${$opts}{retry}, "retries $count");
-  is($cfg->{retry_delay},  ${$opts}{delay}, "retry_delay $count");
+
+  if ($opts->{delay}) {
+    is($cfg->{retry_delay},  ${$opts}{delay}, "retry_delay provided $count");
+  } elsif ($ENV{CRON}) {
+    is($cfg->{retry_delay},  300, "retry_delay long $count");
+  } else {
+    is($cfg->{retry_delay},  10, "retry_delay short $count");
+  }
+
   is($cfg->{use_http_get}, ${$opts}{get},   "use_http_get $count");
 
   if ($opts->{error}) {
