@@ -18,15 +18,15 @@ AmoryBot::CratHighlighter
 
 =head1 VERSION
 
-Version 0.8.13
+Version 0.8.14
 
 =cut
 
-our $VERSION = '0.8.13';
+our $VERSION = '0.8.14';
 
 # Actually allow methods to be exported
 use Exporter 'import';
-our @EXPORT_OK   = qw(processPagesData findStewardMembers findLocalGroupMembers findArbComMembers cmpJSON changeSummary oxfordComma mapGroups buildNote createEmail botShutoffs buildMW configLogging withTimestamp fetchAllUsers getPageContent mwErrorMessage apiWarnings emptyGroups dieNice findArbComJSON);
+our @EXPORT_OK   = qw(processPagesData findStewardMembers findLocalGroupMembers findArbComMembers cmpJSON changeSummary oxfordComma mapGroups buildNote createEmail botShutoffs buildMW configLogging withTimestamp fetchAllUsers getPageContent mwErrorMessage apiWarnings emptyGroups dieNice findArbComJSON chooseArbCom);
 our %EXPORT_TAGS = (all => \@EXPORT_OK);
 
 
@@ -52,6 +52,8 @@ my $maxArbs = 15;
 =item * L</findArbComMembers>
 
 =item * L</findArbComJSON>
+
+=item * L</chooseArbCom>
 
 =item * L</cmpJSON>
 
@@ -242,7 +244,74 @@ sub findArbComJSON {
 }
 
 
+=head2 chooseArbCom
 
+Serve as a bridge between two different methods for determining the makeup of
+ArbCom.  Basically, tries to make a call about the seated membership of ArbCom
+given both the wikitext JSON members pages.  Parses a single query result with
+both L</findArbComMembers> and L</findArbComJSON>, and returns a hashref of
+members, along with any warnings worth logging or noting.  Currently uses the
+wikitext page as the authoritative version:
+
+=over 2
+
+=item * Both methods work and agree: the members, no warnings.
+
+=item * Both fine but different: the wikitext members, a warning with how the
+JSON differs.
+
+=item * One fails: the members from the other, with a warning of why the failure
+happened.
+
+=item * Both fail: croaks with both reasons.
+
+=back
+
+Currently uses a private method, C<_tryArbCom>, to try each method in turn and
+capture any errors that come in.
+
+=cut
+
+sub chooseArbCom {
+  my ($queryRef, $wikiTitle, $jsonTitle) = @_;
+  # Literally the whole point is checking everything
+  croak $errData if (!$queryRef || !$wikiTitle || !$jsonTitle);
+
+  # Do I have to do this syntax?  I always feel weird passing subroutines.
+  # Could just pass the format and have _tryArbCom pick, but do within an eval,
+  # which is even more awkward?  This is fine.
+  my ($wiki, $wikiErr) = _tryArbCom($queryRef, $wikiTitle, \&findArbComMembers);
+  my ($json, $jsonErr) = _tryArbCom($queryRef, $jsonTitle, \&findArbComJSON);
+
+  if ($wiki) {
+    return ($wiki, "ArbCom JSON unusable, using wikitext: $jsonErr") if !$json;
+
+    # cmpJSON eats its second argument, so give it a copy
+    my ($differs, $added, $removed) = cmpJSON($json, {$wiki->%*});
+    return ($wiki) if !$differs;
+    return ($wiki, 'ArbCom pages disagree, using wikitext.  JSON vs wikitext: '.changeSummary($added, $removed));
+  }
+  return ($json, "ArbCom wikitext unusable, using JSON: $wikiErr") if $json;
+
+  croak "No usable ArbCom members; wikitext: $wikiErr; JSON: $jsonErr";
+}
+
+# Helper subroutine to run one method of getting Committee membership, capturing
+# errors and returning if things don't work
+sub _tryArbCom {
+  my ($queryRef, $title, $parser) = @_;
+
+  my $members;
+  if (!eval {$members = $parser->(getPageContent($queryRef, $title)); 1}) {
+    chomp(my $err = $EVAL_ERROR);
+    # Remove the "at file line N." noise, I'm after the other stuff
+    $err =~ s/ at \S+ line \d+\.?\z//;
+    return (undef, $err);
+  }
+  return (undef, 'No ArbCom members found') if !scalar keys %{$members};
+
+  return ($members);
+}
 
 
 =head2 processPagesData
