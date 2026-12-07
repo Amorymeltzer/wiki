@@ -18,11 +18,11 @@ AmoryBot::CratHighlighter
 
 =head1 VERSION
 
-Version 0.8.12
+Version 0.8.13
 
 =cut
 
-our $VERSION = '0.8.12';
+our $VERSION = '0.8.13';
 
 # Actually allow methods to be exported
 use Exporter 'import';
@@ -650,14 +650,11 @@ sub fetchAllUsers {
 
 =head2 getPageContent
 
-Simple sub to just return and parse page content from a MW API response, pulling
-the content of the first (ideally only?) page from the result.  Currently used
-by botShutoffs and getCurrentGroups in cratHighlighterSubpages.pl, which share
-the rvslots nonsense.
-
-Optionally, a second argument indicates is the normalized title of the page to
-check.  Necessary when there's more than one title being queried.  Croaks if
-that page isn't in the result, doesn't exist, or has no revisions.
+Return and parse page content from a MW API response, pulling the content from
+the result; the first if there's only one, otherwise uses the second argument,
+which is the normalized title of the page to check.  Currently used here by
+L</botShutoffs>, as well as getCurrentGroups in cratHighlighterSubpages.pl,
+which share the rvslots nonsense.
 
 =cut
 
@@ -666,14 +663,17 @@ sub getPageContent {
   croak $errData if !$queryRef;
 
   my $page;
+  my $pages = $queryRef->{pages} // [];
   if (defined $title) {
-    # Pick by title, not position
-    ($page) = grep {$_->{title} eq $title} @{$queryRef->{pages} // []};
+    # Pick by title
+    ($page) = grep {$_->{title} eq $title} @{$pages};
     croak "No page \"$title\" in query result" if !$page;
     croak "Page \"$title\" does not exist on-wiki" if $page->{missing};
   } else {
-    $page = $queryRef->{pages}[0];
-    croak $errPage if !$page;
+    croak $errPage if !@{$pages};
+    # Only unambiguous if there's more than one
+    croak 'Multiple pages ('.scalar @{$pages}.') in query result, title is required' if @{$pages} > 1;
+    $page = $pages->[0];
   }
 
   # Autovivifies if empty, but who cares?
