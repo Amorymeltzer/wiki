@@ -34,7 +34,15 @@
 mw.loader.load('//en.wikipedia.org/w/index.php?title=User:Amorymeltzer/easyblock-modern.css&action=raw&ctype=text/css', 'text/css');
 
 function easyblock() {} //So we can have some sanity in the arrangement of this
-
+easyblock.escapeJSDQString = function(value) {
+    return String(value)
+	.replace(/\\/g, '\\\\')
+	.replace(/"/g, '\\"')
+	.replace(/\r/g, '\\r')
+	.replace(/\n/g, '\\n')
+	.replace(/\u2028/g, '\\u2028')
+	.replace(/\u2029/g, '\\u2029');
+};
 easyblock.addlilink = function(tabs, href, name, id, title, key) { //By Voice of All
     var span = document.createElement('span');
     span.appendChild(document.createTextNode(name));
@@ -529,7 +537,8 @@ easyblock.showTab = function() {
 	    return;
 	} else {
 	    var encodedTarget = encodeURIComponent(target.replace(/ /g, "_"));
-	    target = target.replace(/_/g, " ").replace('"', '\\"');
+	    target = target.replace(/_/g, " ");
+	    var safeTargetForJsHref = this.escapeJSDQString(target);
 	    this.addlimenu(document.getElementById('p-cactions').getElementsByTagName('ul')[0], 'Block', 'blockoptions', '');
 	    //document.getElementById('p-cactions').style.display = "inline"; //required when p-cactions is empty, not harmful if already visible
 	    var blockoptions = document.getElementById('blockoptions').getElementsByTagName('ul')[0];
@@ -623,18 +632,18 @@ easyblock.showTab = function() {
 	    ));
 	    this.addlilink(blockoptions, "#", "edit war & 3RR »", "ca-ewblock");
 	    this.makeMenu(document.getElementById("ca-ewblock"), "ewblock-list", new Array(
-		["javascript:easyblock.block(\"" + target + "\", \"\[\[WP:Edit war|Edit-warring\]\]\", \"24 hours\")", "EW+24 hours"],
-		["javascript:easyblock.block(\"" + target + "\", \"\[\[WP:Edit war|Edit-warring\]\]\", \"31 hours\")", "EW+31 hours"],
-		["javascript:easyblock.block(\"" + target + "\", \"\[\[WP:Edit war|Edit-warring\]\]\", \"48 hours\")", "EW+48 hours"],
-		["javascript:easyblock.block(\"" + target + "\", \"\[\[WP:Edit war|Edit-warring\]\]\", \"3 days\")", "EW+3 days"],
-		["javascript:easyblock.block(\"" + target + "\", \"\[\[WP:Edit war|Edit-warring\]\]\", \"1 week\")", "EW+1 week"],
-		["javascript:easyblock.block(\"" + target + "\", \"\[\[WP:3RR|3RR\]\] violation\", \"24 hours\")", "3rr+24 hours"],
-		["javascript:easyblock.block(\"" + target + "\", \"\[\[WP:3RR|3RR\]\] violation\", \"31 hours\")", "3rr+31 hours"],
-		["javascript:easyblock.block(\"" + target + "\", \"\[\[WP:3RR|3RR\]\] violation\", \"48 hours\")", "3rr+48 hours"],
-		["javascript:easyblock.block(\"" + target + "\", \"\[\[WP:3RR|3RR\]\] violation\", \"3 days\")", "3rr+3 days"],
-		["javascript:easyblock.block(\"" + target + "\", \"\[\[WP:3RR|3RR\]\] violation\", \"1 week\")", "3rr+1 week"]
+		["javascript:easyblock.block(\"" + safeTargetForJsHref + "\", \"\[\[WP:Edit war|Edit-warring\]\]\", \"24 hours\")", "EW+24 hours"],
+		["javascript:easyblock.block(\"" + safeTargetForJsHref + "\", \"\[\[WP:Edit war|Edit-warring\]\]\", \"31 hours\")", "EW+31 hours"],
+		["javascript:easyblock.block(\"" + safeTargetForJsHref + "\", \"\[\[WP:Edit war|Edit-warring\]\]\", \"48 hours\")", "EW+48 hours"],
+		["javascript:easyblock.block(\"" + safeTargetForJsHref + "\", \"\[\[WP:Edit war|Edit-warring\]\]\", \"3 days\")", "EW+3 days"],
+		["javascript:easyblock.block(\"" + safeTargetForJsHref + "\", \"\[\[WP:Edit war|Edit-warring\]\]\", \"1 week\")", "EW+1 week"],
+		["javascript:easyblock.block(\"" + safeTargetForJsHref + "\", \"\[\[WP:3RR|3RR\]\] violation\", \"24 hours\")", "3rr+24 hours"],
+		["javascript:easyblock.block(\"" + safeTargetForJsHref + "\", \"\[\[WP:3RR|3RR\]\] violation\", \"31 hours\")", "3rr+31 hours"],
+		["javascript:easyblock.block(\"" + safeTargetForJsHref + "\", \"\[\[WP:3RR|3RR\]\] violation\", \"48 hours\")", "3rr+48 hours"],
+		["javascript:easyblock.block(\"" + safeTargetForJsHref + "\", \"\[\[WP:3RR|3RR\]\] violation\", \"3 days\")", "3rr+3 days"],
+		["javascript:easyblock.block(\"" + safeTargetForJsHref + "\", \"\[\[WP:3RR|3RR\]\] violation\", \"1 week\")", "3rr+1 week"]
 	    ));
-	    this.addlilink(blockoptions, "javascript:easyblock.block(\"" + target + "\", \"[[WP:Long term abuse|Long-term abuse]]\", \"indefinite\", true, true, true, false)", "lta+indef");
+	    this.addlilink(blockoptions, "javascript:easyblock.block(\"" + safeTargetForJsHref + "\", \"[[WP:Long term abuse|Long-term abuse]]\", \"indefinite\", true, true, true, false)", "lta+indef");
 	    this.addlilink(blockoptions, "/wiki/Special:Block/" + encodedTarget, 'custom block');
 	    if(ebPrefs.showOnClick) {
 		var items = document.querySelectorAll("li.blockmenu")[0].getElementsByTagName("ul")[0];
