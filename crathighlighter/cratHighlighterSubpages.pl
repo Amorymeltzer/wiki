@@ -289,11 +289,18 @@ sub getCurrentGroups {
   # cases around December 30th and 31st, and is occasionally not updated as
   # timely as the "official" members list, which is enshrined in AC/C/P.
   my $acTemplate = 'Wikipedia:Arbitration Committee/Members';
+  # Potential new source of authority: a JSON list, with active/inactive/elect
+  # statuses.  Connected to a module, which generates the visible list for
+  # on-wiki.  See ongoing discussion: [[Special:Permalink/1389613981#ArbCom
+  # Members list formatting more forgiving]].  Both sources get fetched and
+  # checked against each other by chooseArbCom, with the wikitext currently
+  # still the accepted answer.
+  my $acJSON = $acTemplate.'.json';
 
   ## List of each group (actually a list of users in any of the chosen groups
   ## with all of their respective groups).  $mw->list doesn't work with multiple
-  ## lists, which is a drag, but we're getting the ArbCom template's revisions
-  ## at the same time, so it's no real loss
+  ## lists, which is a drag, but we're getting the ArbCom template and JSON
+  ## revisions at the same time, so it's no real loss.
   my $groupsQuery = {action        => 'query',
 		     list          => 'allusers|globalallusers',
 		     augroup       => (join q{|}, @rights),
@@ -303,7 +310,7 @@ sub getCurrentGroups {
 		     agulimit      => 'max',
 		     prop          => 'revisions',
 		     rvprop        => 'content',
-		     titles        => $acTemplate,
+		     titles        => (join q{|}, $acTemplate, $acJSON),
 		     rvslots       => 'main',                      # rvslots is so dumb
 		     format        => 'json',
 		     formatversion => 2,
@@ -323,8 +330,10 @@ sub getCurrentGroups {
   # since it's by user, not by group.  Stewards are easy anyway.
   my $stewRef = $groupsResponseData{globalallusers};
 
-  # Likewise, need to store the ArbCom data
-  my $acContent = getPageContent(\%groupsResponseData);
+  # Sort out the ArbCom data head of time.  Let chooseArbCom do the work, and
+  # put any warnings it spits out into the log.
+  my ($acMembers, @acWarn) = chooseArbCom(\%groupsResponseData, $acTemplate, $acJSON);
+  WARN("$_\n") for @acWarn;
 
   # Local groups need a loop for processing who goes where, but there are a lot
   # of sysops, so we need to either get the bot flag or iterate over everyone
@@ -339,8 +348,8 @@ sub getCurrentGroups {
   # Stewards easy
   %{$groupsData{steward}} = findStewardMembers($stewRef);
   push @rights, qw (steward);
-  # ArbCom too
-  $groupsData{arbcom} = findArbComMembers($acContent);
+  # ArbCom basically already done above
+  $groupsData{arbcom} = $acMembers;
   unshift @rights, qw (arbcom);
 
   # Rename suppress to oversight
