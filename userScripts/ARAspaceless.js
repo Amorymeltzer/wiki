@@ -1952,16 +1952,16 @@ function getARARules()
 			String.prototype.countWords = function(){
 			    return this.split(/\s+/).length;}
 
-			if (name.indexOf("%C3%A1") > -1) name=name.replace("%C3%A1","á");
-			if (name.indexOf("%C4%87") > -1) name=name.replace("%C4%87","ć");
-			if (name.indexOf("%C5%82") > -1) name=name.replace("%C5%82","ł");
-			if (name.indexOf("%C3%B3")> -1) name=name.replace("%C3%B3","ó");
-			if (name.indexOf("%C5%9B") > -1) name=name.replace("%C5%9B","ś");
-			if (name.indexOf("%C3%BC") > -1) name=name.replace("%C3%BC","ü");
-			if (name.indexOf("%C5%BE") > -1) name=name.replace("%C5%BE","ž");
-			if (name.indexOf("%C5%A0") > -1) name=name.replace("%C5%A0","Š");
-			if (name.indexOf("%E2%80%93")>-1)name=name.replace("%E2%80%93","–");
-			if (name.indexOf("%27")    > -1) name=name.replace("%27","'");
+			name = name.replace(/%C3%A1/g, "á");
+			name = name.replace(/%C4%87/g, "ć");
+			name = name.replace(/%C5%82/g, "ł");
+			name = name.replace(/%C3%B3/g, "ó");
+			name = name.replace(/%C5%9B/g, "ś");
+			name = name.replace(/%C3%BC/g, "ü");
+			name = name.replace(/%C5%BE/g, "ž");
+			name = name.replace(/%C5%A0/g, "Š");
+			name = name.replace(/%E2%80%93/g, "–");
+			name = name.replace(/%27/g, "'");
 
 			if (name.countWords() == 1 || name.indexOf(" of ") > -1 || name.indexOf(" the ") > -1)
 			    name = name;
