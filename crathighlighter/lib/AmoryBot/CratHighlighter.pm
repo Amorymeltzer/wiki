@@ -368,7 +368,7 @@ sub createEmail {
   # Include pages changed if pushing and available.  Maybe I should always have
   # *something* here?  Really clutching at straws though, so prob not worth it
   if (!$skipPush && scalar @{$wikiRef}) {
-    $short = join q{ }, map {mapGroups($_)} @{$wikiRef};
+    $short       = join q{ }, map {mapGroups($_)} @{$wikiRef};
     $updateNote .= " ($short)";
   }
   # Maybe remove these if there's nothing else to be added FIXME TODO
@@ -385,7 +385,7 @@ sub createEmail {
   if ($local) {
     $short = join q{ }, map {mapGroups($_)} @{$localRef};
     # Remove empty items
-    $updateNote .= join "\n", grep { $_ ne q{} } ("Files: $local updated ($short)", buildNote('Added',   $changeRef->{addedFiles}), buildNote('Removed', $changeRef->{removedFiles}));
+    $updateNote .= join "\n", grep {$_ ne q{}} ("Files: $local updated ($short)", buildNote('Added', $changeRef->{addedFiles}), buildNote('Removed', $changeRef->{removedFiles}));
   }
 
   # Notify on pushed changes
@@ -393,17 +393,16 @@ sub createEmail {
   if ($wiki) {
     $updateNote .= "\n" if $local;
     $updateNote .= "Pages: $wiki ";
-    $short = join q{ }, map {mapGroups($_)} @{$wikiRef};
+    $short       = join q{ }, map {mapGroups($_)} @{$wikiRef};
     if (!$skipPush) {
-    # Remove empty items
-      $updateNote .= join "\n", grep { $_ ne q{} } ("updated ($short)", buildNote('Added',   $changeRef->{addedPages}), buildNote('Removed', $changeRef->{removedPages}));
+      # Remove empty items
+      $updateNote .= join "\n", grep {$_ ne q{}} ("updated ($short)", buildNote('Added', $changeRef->{addedPages}), buildNote('Removed', $changeRef->{removedPages}));
     } else {
       $updateNote .= "not updated ($short)";
     }
   }
 
   return $updateNote;
-
 }
 
 
@@ -466,7 +465,7 @@ with the longer 5 minute attempt if actually running.
 
 sub buildMW {
   my ($mw, $opts) = @_;
-  croak 'Missing MW object' if !$mw;
+  croak 'Missing MW object'                   if !$mw;
   croak 'Wrong class, not \'MediaWiki::API\'' if ref $mw ne 'MediaWiki::API';
 
   my $cfg = $mw->{config};
@@ -476,7 +475,7 @@ sub buildMW {
 
   # This is mostly for coverage
   my $delay = $ENV{CRON} ? 300 : 10;
-  $cfg->{retry_delay}  = defined ${$opts}{delay} ? ${$opts}{delay} : $delay;
+  $cfg->{retry_delay} = defined ${$opts}{delay} ? ${$opts}{delay} : $delay;
 
   # Add dieNice as the default on_error handler
   $cfg->{on_error} = $opts->{error} ? \&{$opts->{error}} : sub {dieNice($mw)};
@@ -491,7 +490,7 @@ sub buildMW {
   } else {
     # No username, provide a link to me
     $agent = '(library by en-wp.org/wiki/User:Amorymeltzer)'." $agent";
-}
+  }
   $mw->{ua}->agent($agent);
   return $mw;
 }

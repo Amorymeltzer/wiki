@@ -26,7 +26,7 @@ is_deeply(makeMap(@results), ['Sysop1'], 'single page, no continuation');
 
 
 # More than one page, the normal case.  I don't need the groups here for just
-# this testing, do I?  That's in findLocalGroupMembers FIXME TODO
+# this testing, that should be handled in 20-findLocalGroupMembers.t
 my $twoPage = MockMW->new([{continue => {aucontinue => 'PAGE2'},
 			     query    => {allusers => [{name => 'Sysop1'}]}},
 			    {query    => {allusers => [{name => 'Sysop2'}]}}
