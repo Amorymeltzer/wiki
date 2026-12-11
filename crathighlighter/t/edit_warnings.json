@@ -1,0 +1,15 @@
+{
+    "warnings": {
+        "main": {
+            "warnings": "Unrecognized parameter: frogblast."
+        }
+    },
+    "edit": {
+        "result": "Success",
+        "pageid": 42,
+        "title": "User:Amorymeltzer/sandbox",
+        "contentmodel": "wikitext",
+        "nochange": true,
+        "watched": true
+    }
+}

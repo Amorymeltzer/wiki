@@ -9,7 +9,7 @@ use AmoryBot::CratHighlighter qw (apiWarnings);
 use Test::More;
 use Test::Fatal qw(exception);
 
-plan tests => 4;
+plan tests => 5;
 
 # Bad data
 like(exception {apiWarnings()}, qr/Missing data/, 'No data');
@@ -19,6 +19,9 @@ is_deeply([apiWarnings(testFile('t/bot_allclear.json'))], [], 'No warnings');
 
 # Warnings present, multiple modules
 is_deeply([apiWarnings(testFile('t/api_warnings.json'))],  ['abusefilters: The value "5001" for parameter "abflimit" must be between 1 and 5,000.', 'revisions: The value "5001" for parameter "rvlimit" must be between 1 and 5,000.'], 'Multiple module warnings');
+
+# Warnings for an edit action the same
+is_deeply([apiWarnings(testFile('t/edit_warnings.json'))], ['main: Unrecognized parameter: frogblast.'], 'Edit warning');
 
 # Present but empty; shouldn't happen from the API but shouldn't blow up either
 is_deeply([apiWarnings({warnings => {}})], [], 'Empty warnings hash');
