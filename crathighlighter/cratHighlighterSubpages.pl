@@ -173,14 +173,18 @@ foreach my $group (@{$groups}) {
       # Build JSON if not already done so above; only likely if the wiki is out
       # of date but the local files aren't for some reason
       $queryJSON ||= $jsonTemplate->encode(\%queryHash);
-      $mw->edit({action        => 'edit',
-		 assert        => 'user',
-		 title         => $title,
-		 basetimestamp => $pagesContent{$title}[2],    # Avoid edit conflicts
-		 text          => $queryJSON,
-		 summary       => $editSummary
-		});
-      # Can/should we check for warnings here? FIXME TODO
+      my $editResponse =
+	$mw->edit({action        => 'edit',
+		   assert        => 'user',
+		   title         => $title,
+		   basetimestamp => $pagesContent{$title}[2],    # Avoid edit conflicts
+		   text          => $queryJSON,
+		   summary       => $editSummary,
+		   formatversion => 2
+		  });
+      # Now that we're saving the response, is there value in... doing something
+      # with it?  Checking it?  FIXME TODO
+      logWarnings($editResponse);
       $wikiNote .= ".  Pushing now... $mw->{response}->{_msg}";
     } else {
       $wikiNote .= '.  Skipping push.';
