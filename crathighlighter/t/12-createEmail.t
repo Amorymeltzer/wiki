@@ -4,15 +4,16 @@ use 5.036;
 
 # Relies upon buildNote (which relies upon oxfordComma)
 use AmoryBot::CratHighlighter qw(createEmail);
-use Test::More tests => 14;
+use Test::More tests => 15;
 use Test::Fatal qw(exception);
 
 
-my %testData = (addedFiles   => ['Acalamari (B)',     'AmandaNP (OS)', 'Avraham (SYS)'],
-		removedFiles => ['Amorymeltzer (OS)', 'Bradv (SYS)',   'Enterprisey (IA)'],
-		addedPages   => ['Acalamari (B)',     'AmandaNP (AC)', 'Avraham (SYS)'],
-		removedPages => ['Amorymeltzer (OS)', 'Bradv (CU)',    'Enterprisey (IA)']
-	       );
+my %testData = (
+  addedFiles   => ['Acalamari (B)',     'AmandaNP (OS)', 'Avraham (SYS)'],
+  removedFiles => ['Amorymeltzer (OS)', 'Bradv (SYS)',   'Enterprisey (IA)'],
+  addedPages   => ['Acalamari (B)',     'AmandaNP (AC)', 'Avraham (SYS)'],
+  removedPages => ['Amorymeltzer (OS)', 'Bradv (CU)',    'Enterprisey (IA)']
+);
 
 # Number of local and wiki changes, repeatedly used
 my @l    = qw(bureaucrat oversight sysop interface-admin);
@@ -74,7 +75,8 @@ is(createEmail(\@null, \@null, \%testData, $push), $noneNote, 'none');
 
 is(createEmail(\@null, \@null, \%testData, $push, []), $noneNote, 'empty warnings same as none');
 my $warnOnlyNote = $headerBare.$warnBlock;
-is(createEmail(\@null, \@null, \%testData, $push, \@warn), $warnOnlyNote, 'warnings only');
+is(createEmail(\@null, \@null, \%testData, $push, \@warn),                 $warnOnlyNote, 'warnings only');
+is(createEmail(\@null, \@null, \%testData, $push, [@warn[0, 1, 0, 0, 1]]), $warnOnlyNote, 'repeated warnings listed once');
 
 my $warnAndChangesNote = $headerPlus.$warnBlock.makeString($files, $pages);
 is(createEmail(\@l, \@w, \%testData, $push, \@warn), $warnAndChangesNote, 'warnings and changes');

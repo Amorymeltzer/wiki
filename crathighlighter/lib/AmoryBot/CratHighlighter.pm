@@ -7,7 +7,7 @@ use autodie qw(close);
 use Carp    qw(carp croak);
 use POSIX   qw(strftime);
 
-# Only needed in buildNote
+# Used in buildNote and createEmail
 use List::Util qw(uniqstr);
 
 =head1 NAME
@@ -374,9 +374,9 @@ sub createEmail {
   # Maybe remove these if there's nothing else to be added FIXME TODO
   $updateNote .= "\n\n";
 
-  # Show any API warnings ahead of any details
+  # Show any API warnings ahead of any details, but only once for each
   if ($warnRef && scalar @{$warnRef}) {
-    $updateNote .= join("\n", 'Warnings:', map {"\t$_"} @{$warnRef})."\n\n";
+    $updateNote .= join("\n", 'Warnings:', map {"\t$_"} uniqstr @{$warnRef})."\n\n";
   }
 
 
