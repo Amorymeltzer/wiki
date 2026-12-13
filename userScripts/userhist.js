@@ -102,10 +102,11 @@ function UserHistory() {
 
         // build our own interface
         var newInt = '<ul id="pagehistory">';
-        var url = 'https://en.wikipedia.org/w/index.php?title=' + mw.config.get('wgPageName');
+        var url = 'https://en.wikipedia.org/w/index.php?title=' + me.escapeHtml(mw.config.get('wgPageName'));
         for (var j = 0; j < output.length; j ++) {
             var timestamp = me.convertTimestamp(output[j][2]);
             var comment = me.parseComment(output[j][3]);
+            var user = me.escapeHtml(output[j][1]);
 	    var m;
             if (output[j][5] != null) {
 		m = '<span class="minor">m</span> ';
@@ -113,7 +114,7 @@ function UserHistory() {
 		m = '';
 	    }
 
-            newInt = newInt + '<li class="">(<a href="'+url+'&oldid='+output[j][0]+'&diff=cur">cur</a> | <a href="'+url+'&oldid='+output[j][0]+'&diff=prev">prev</a>) <span style="padding-left: 5px;"><a href="'+url+'&oldid='+output[j][0]+'">'+timestamp+'</a></span> <span class="history-user"><a href="/wiki/User:'+output[j][1]+'">'+output[j][1]+'</a></span> '+m+'<span class="history-size">('+output[j][4]+' bytes)</span> '+comment+'</li>';
+            newInt = newInt + '<li class="">(<a href="'+url+'&oldid='+output[j][0]+'&diff=cur">cur</a> | <a href="'+url+'&oldid='+output[j][0]+'&diff=prev">prev</a>) <span style="padding-left: 5px;"><a href="'+url+'&oldid='+output[j][0]+'">'+timestamp+'</a></span> <span class="history-user"><a href="/wiki/User:'+user+'">'+user+'</a></span> '+m+'<span class="history-size">('+output[j][4]+' bytes)</span> '+comment+'</li>';
         }
         newInt += '</ul>';
 
@@ -147,8 +148,15 @@ function UserHistory() {
         return newStamp;
     };
 
+    // Not mw.html.escape: that makes &#039; for ', and its # collides with the [[page#section]] regexes below
+    this.escapeHtml = function(text) {
+        return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    };
+
     this.parseComment = function(comment) {
         if (comment == null) return '';
+
+        comment = me.escapeHtml(comment);
 
         comment = comment.replace('/*', '<span class="autocomment">→');
         comment = comment.replace('*/', '</span>');
