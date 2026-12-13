@@ -295,7 +295,7 @@ easyblock.edit = function(page, comment, summary, replacePage, loadPageOnSubmit)
     if(typeof(replacePage) == 'undefined') replacePage = false;
     page = decodeURIComponent(page);
 
-    if(ebPrefs.dislayStatus) this.textUpdate("Adding \"" + mw.html.escape(comment) + "\" to <a href=\"/wiki/" + encodeURIComponent(page) + "\">" + mw.html.escape(page) + "</a>...");
+    if(ebPrefs.displayStatus) this.textUpdate("Adding \"" + mw.html.escape(comment) + "\" to <a href=\"/wiki/" + encodeURIComponent(page) + "\">" + mw.html.escape(page) + "</a>...");
 
     var rawResponse = this.syncAjaxGet("action=query&prop=info|revisions&format=json&meta=tokens&type=csrf&rvprop=content|timestamp&titles=" + encodeURIComponent(page));
     var info = this.formatResponse(rawResponse);
