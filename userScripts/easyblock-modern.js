@@ -34,20 +34,19 @@
 mw.loader.load('//en.wikipedia.org/w/index.php?title=User:Amorymeltzer/easyblock-modern.css&action=raw&ctype=text/css', 'text/css');
 
 function easyblock() {} //So we can have some sanity in the arrangement of this
-easyblock.escapeJSDQString = function(value) {
-    return String(value)
-	.replace(/\\/g, '\\\\')
-	.replace(/"/g, '\\"')
-	.replace(/\r/g, '\\r')
-	.replace(/\n/g, '\\n')
-	.replace(/\u2028/g, '\\u2028')
-	.replace(/\u2029/g, '\\u2029');
-};
 easyblock.addlilink = function(tabs, href, name, id, title, key) { //By Voice of All
     var span = document.createElement('span');
     span.appendChild(document.createTextNode(name));
     var na = document.createElement('a');
-    na.href = href;
+    if(typeof href === 'function') { //Run a handler instead of building a javascript: URL out of page text
+	na.href = '#';
+	na.addEventListener('click', function(e) {
+	    e.preventDefault();
+	    href();
+	});
+    } else {
+	na.href = href;
+    }
     na.appendChild(span);
     na.style.cssText = 'cursor:pointer';
     na.setAttribute( 'nopopup', '1' ); //to better cooperate with WP:NAVPOP when popupOnlyArticleLinks is set to false.
@@ -296,7 +295,7 @@ easyblock.edit = function(page, comment, summary, replacePage, loadPageOnSubmit)
     if(typeof(replacePage) == 'undefined') replacePage = false;
     page = decodeURIComponent(page);
 
-    if(ebPrefs.dislayStatus) this.textUpdate("Adding \"" + comment + "\" to <a href=\"/wiki/" + encodeURIComponent(page) + "\">" + page + "</a>...");
+    if(ebPrefs.dislayStatus) this.textUpdate("Adding \"" + mw.html.escape(comment) + "\" to <a href=\"/wiki/" + encodeURIComponent(page) + "\">" + mw.html.escape(page) + "</a>...");
 
     var rawResponse = this.syncAjaxGet("action=query&prop=info|revisions&format=json&meta=tokens&type=csrf&rvprop=content|timestamp&titles=" + encodeURIComponent(page));
     var info = this.formatResponse(rawResponse);
@@ -340,12 +339,12 @@ easyblock.block = function(name, reason, duration, autoblock, nocreate, noemail,
     //Safeguards against errors
     if(this.isBlocked(name)) {
 	document.getElementById("contentSub").innerHTML += "<br />";
-	this.textUpdate("Error:  " + name + " is already blocked. (<a href=\"/w/index.php?title=Special:BlockList&action=unblock&ip=" + encodeURIComponent(name) + "\">unblock</a>)");
+	this.textUpdate("Error:  " + mw.html.escape(name) + " is already blocked. (<a href=\"/w/index.php?title=Special:BlockList&action=unblock&ip=" + encodeURIComponent(name) + "\">unblock</a>)");
 	return;
     }
     if(this.isSensitive(name)) {
 	document.getElementById("contentSub").innerHTML += "<br />";
-	this.textUpdate("Aborting:  " + name + " is marked as a sensitive address.");
+	this.textUpdate("Aborting:  " + mw.html.escape(name) + " is marked as a sensitive address.");
 	return;
     }
     if(typeof(name) == "undefined" || name == "undefined" || name === "") {
@@ -426,7 +425,7 @@ easyblock.block = function(name, reason, duration, autoblock, nocreate, noemail,
     this.asyncAjaxPost(postdata, function(responseObject) {
 	if(responseObject.block) { //If the block is successful
 	    if(ebPrefs.useAutoWarn) {
-		if(ebPrefs.displayStatus) easyblock.textUpdate(name + " has been blocked.");
+		if(ebPrefs.displayStatus) easyblock.textUpdate(mw.html.escape(name) + " has been blocked.");
 		if(reason.indexOf("sock puppet") != -1) {
 		    easyblock.warnAndTag("User talk:" + name, "\{\{subst\:sockblock\|sig=yes|master=" + sockof + "\}\}", "You are" + (reason.indexOf("Suspected") != -1 ? " suspected of being" : "") + " a sockpuppet of \[\[User\:" + sockof + "\|" + sockof + "\]\] and have been blocked " + (duration == "indefinite" ? "indefinitely" : "for " + duration) + ".", false, "User:" + name, (reason.indexOf("Suspected") != -1 ? "\{\{sockpuppet\|" + sockof + "\|blocked\}\}" : "\{\{CheckedSockpuppet\|" + sockof + "\|" + sockof + "\}\}"), "You are" + (reason.indexOf("Suspected") != -1 ? " suspected of being" : "") + " a sockpuppet of \[\[User\:" + sockof + "\|" + sockof + "\]\] and have been blocked " + (duration == "indefinite" ? "indefinitely" : "for " + duration) + ".", true);
 		}
@@ -480,12 +479,12 @@ easyblock.block = function(name, reason, duration, autoblock, nocreate, noemail,
 		}
 		if(reason == "[[WP:Long term abuse|Long-term abuse]]") {
 		    easyblock.bgColor("#EEF");
-		    if(ebPrefs.displayStatus) easyblock.textUpdate(name + " has been blocked.");
+		    if(ebPrefs.displayStatus) easyblock.textUpdate(mw.html.escape(name) + " has been blocked.");
 		    if(ebPrefs.loadPageOnSubmit) location.href = mw.config.get('wgScript') + "?title=" + (ebPrefs.returnTo.length > 0 ? ebPrefs.returnTo : encodeURIComponent("User talk:" + name));
 		}
 	    } else {
 		easyblock.bgColor("#EEF");
-		if(ebPrefs.displayStatus) easyblock.textUpdate(name + " has been blocked.");
+		if(ebPrefs.displayStatus) easyblock.textUpdate(mw.html.escape(name) + " has been blocked.");
 		if(ebPrefs.loadPageOnSubmit) location.href = mw.config.get('wgScript') + "?title=" + (ebPrefs.returnTo.length > 0 ? ebPrefs.returnTo :  encodeURIComponent("User talk:" + name));
 	    }
 	} else { //An error has occurred.
@@ -538,112 +537,111 @@ easyblock.showTab = function() {
 	} else {
 	    var encodedTarget = encodeURIComponent(target.replace(/ /g, "_"));
 	    target = target.replace(/_/g, " ");
-	    var safeTargetForJsHref = this.escapeJSDQString(target);
 	    this.addlimenu(document.getElementById('p-cactions').getElementsByTagName('ul')[0], 'Block', 'blockoptions', '');
 	    //document.getElementById('p-cactions').style.display = "inline"; //required when p-cactions is empty, not harmful if already visible
 	    var blockoptions = document.getElementById('blockoptions').getElementsByTagName('ul')[0];
 	    this.addlilink(blockoptions, "/w/index.php?title=Special:Log&page=User:" + encodedTarget + "&type=block", this.getLastBlock(target), "");
 	    this.addlilink(blockoptions, "#", "vandalism »", "ca-vandalblock");
 	    this.makeMenu(document.getElementById("ca-vandalblock"), "vandalblock-list", new Array(
-		["javascript:easyblock.block(\"" + target + "\", \"\[\[WP:Vandalism|Vandalism\]\]\", \"24 hours\")", "V+24 hours"],
-		["javascript:easyblock.block(\"" + target + "\", \"\[\[WP:Vandalism|Vandalism\]\]\", \"31 hours\")", "V+31 hours"],
-		["javascript:easyblock.block(\"" + target + "\", \"\[\[WP:Vandalism|Vandalism\]\]\", \"48 hours\")", "V+48 hours"],
-		["javascript:easyblock.block(\"" + target + "\", \"\[\[WP:Vandalism|Vandalism\]\]\", \"3 days\")", "V+3 days"],
-		["javascript:easyblock.block(\"" + target + "\", \"\[\[WP:Vandalism|Vandalism\]\]\", \"1 week\")", "V+1 week"],
-		["javascript:easyblock.block(\"" + target + "\", \"\[\[WP:Vandalism|Vandalism\]\]\", \"2 weeks\")", "V+2 weeks"],
-		["javascript:easyblock.block(\"" + target + "\", \"\[\[WP:Vandalism|Vandalism\]\]\", \"1 month\")", "V+1 month"],
-		["javascript:easyblock.block(\"" + target + "\", \"\[\[WP:Vandalism|Vandalism\]\]\", \"3 months\")", "V+3 months"],
-		["javascript:easyblock.block(\"" + target + "\", \"\[\[WP:Vandalism|Vandalism\]\]\", \"6 months\")", "V+6 months"],
-		["javascript:easyblock.block(\"" + target + "\", \"\[\[WP:Vandalism|Vandalism\]\]\", \"1 year\")", "V+1 year"],
-		["javascript:easyblock.block(\"" + target + "\", \"\[\[WP:Vandalism|Vandalism\]\]\", \"2 years\")", "V+2 years"],
-		["javascript:easyblock.block(\"" + target + "\", \"\{\{uw-vaublock\}\}\", \"indefinite\")", "Vau+indefinite"],
-		["javascript:easyblock.block(\"" + target + "\", \"\[\[WP:Vandalism|Vandalism\]\]\-only account\", \"indefinite\")", "Voa+indefinite"]
+		[function() { easyblock.block(target, "[[WP:Vandalism|Vandalism]]", "24 hours"); }, "V+24 hours"],
+		[function() { easyblock.block(target, "[[WP:Vandalism|Vandalism]]", "31 hours"); }, "V+31 hours"],
+		[function() { easyblock.block(target, "[[WP:Vandalism|Vandalism]]", "48 hours"); }, "V+48 hours"],
+		[function() { easyblock.block(target, "[[WP:Vandalism|Vandalism]]", "3 days"); }, "V+3 days"],
+		[function() { easyblock.block(target, "[[WP:Vandalism|Vandalism]]", "1 week"); }, "V+1 week"],
+		[function() { easyblock.block(target, "[[WP:Vandalism|Vandalism]]", "2 weeks"); }, "V+2 weeks"],
+		[function() { easyblock.block(target, "[[WP:Vandalism|Vandalism]]", "1 month"); }, "V+1 month"],
+		[function() { easyblock.block(target, "[[WP:Vandalism|Vandalism]]", "3 months"); }, "V+3 months"],
+		[function() { easyblock.block(target, "[[WP:Vandalism|Vandalism]]", "6 months"); }, "V+6 months"],
+		[function() { easyblock.block(target, "[[WP:Vandalism|Vandalism]]", "1 year"); }, "V+1 year"],
+		[function() { easyblock.block(target, "[[WP:Vandalism|Vandalism]]", "2 years"); }, "V+2 years"],
+		[function() { easyblock.block(target, "{{uw-vaublock}}", "indefinite"); }, "Vau+indefinite"],
+		[function() { easyblock.block(target, "[[WP:Vandalism|Vandalism]]-only account", "indefinite"); }, "Voa+indefinite"]
 	    ));
 	    this.addlilink(blockoptions, "#", "schoolblock »", "ca-schoolblock");
 	    this.makeMenu(document.getElementById("ca-schoolblock"), "schoolblock-list", new Array(
-		["javascript:easyblock.block(\"" + target + "\", \"\{\{schoolblock\}\}\", \"1 week\")", "school+1 week"],
-		["javascript:easyblock.block(\"" + target + "\", \"\{\{schoolblock\}\}\", \"2 weeks\")", "school+2 weeks"],
-		["javascript:easyblock.block(\"" + target + "\", \"\{\{schoolblock\}\}\", \"1 month\")", "school+1 month"],
-		["javascript:easyblock.block(\"" + target + "\", \"\{\{schoolblock\}\}\", \"3 months\")", "school+3 months"],
-		["javascript:easyblock.block(\"" + target + "\", \"\{\{schoolblock\}\}\", \"6 months\")", "school+6 months"],
-		["javascript:easyblock.block(\"" + target + "\", \"\{\{schoolblock\}\}\", \"1 year\")", "school+1 year"],
-		["javascript:easyblock.block(\"" + target + "\", \"\{\{schoolblock\}\}\", \"2 years\")", "school+2 years"]
+		[function() { easyblock.block(target, "{{schoolblock}}", "1 week"); }, "school+1 week"],
+		[function() { easyblock.block(target, "{{schoolblock}}", "2 weeks"); }, "school+2 weeks"],
+		[function() { easyblock.block(target, "{{schoolblock}}", "1 month"); }, "school+1 month"],
+		[function() { easyblock.block(target, "{{schoolblock}}", "3 months"); }, "school+3 months"],
+		[function() { easyblock.block(target, "{{schoolblock}}", "6 months"); }, "school+6 months"],
+		[function() { easyblock.block(target, "{{schoolblock}}", "1 year"); }, "school+1 year"],
+		[function() { easyblock.block(target, "{{schoolblock}}", "2 years"); }, "school+2 years"]
 	    ));
 	    this.addlilink(blockoptions, "#", "anonblock »", "ca-anonblock");
 	    this.makeMenu(document.getElementById("ca-anonblock"), "anonblock-list", new Array(
-		["javascript:easyblock.block(\"" + target + "\", \"\{\{anonblock\}\}\", \"1 week\")", "anon+1 week"],
-		["javascript:easyblock.block(\"" + target + "\", \"\{\{anonblock\}\}\", \"2 weeks\")", "anon+2 weeks"],
-		["javascript:easyblock.block(\"" + target + "\", \"\{\{anonblock\}\}\", \"1 month\")", "anon+1 month"],
-		["javascript:easyblock.block(\"" + target + "\", \"\{\{anonblock\}\}\", \"3 months\")", "anon+3 months"],
-		["javascript:easyblock.block(\"" + target + "\", \"\{\{anonblock\}\}\", \"6 months\")", "anon+6 months"],
-		["javascript:easyblock.block(\"" + target + "\", \"\{\{anonblock\}\}\", \"1 year\")", "anon+1 year"],
-		["javascript:easyblock.block(\"" + target + "\", \"\{\{anonblock\}\}\", \"2 years\")", "anon+2 years"]
+		[function() { easyblock.block(target, "{{anonblock}}", "1 week"); }, "anon+1 week"],
+		[function() { easyblock.block(target, "{{anonblock}}", "2 weeks"); }, "anon+2 weeks"],
+		[function() { easyblock.block(target, "{{anonblock}}", "1 month"); }, "anon+1 month"],
+		[function() { easyblock.block(target, "{{anonblock}}", "3 months"); }, "anon+3 months"],
+		[function() { easyblock.block(target, "{{anonblock}}", "6 months"); }, "anon+6 months"],
+		[function() { easyblock.block(target, "{{anonblock}}", "1 year"); }, "anon+1 year"],
+		[function() { easyblock.block(target, "{{anonblock}}", "2 years"); }, "anon+2 years"]
 	    ));
 	    this.addlilink(blockoptions, "#", "username »", "ca-usernameblock");
 	    this.makeMenu(document.getElementById("ca-usernameblock"), "usernameblock-list", new Array(
-		["javascript:easyblock.block(\"" + target + "\", \"\{\{uw-ublock\}\}\", \"indefinite\", false, false)", "Name+indefinite"],
-		["javascript:easyblock.block(\"" + target + "\", \"\{\{uw-softerblock\}\}\", \"indefinite\", false, false)", "Promosofter+indefinite"],
-		["javascript:easyblock.block(\"" + target + "\", \"\{\{uw-causeblock\}\}\", \"indefinite\", false, false)", "Causeblock+indefinite"],
-		["javascript:easyblock.block(\"" + target + "\", \"\{\{uw-uhblock\}\}\", \"indefinite\")", "Hardname+indefinite"],
-		["javascript:easyblock.block(\"" + target + "\", \"\{\{uw-spamublock\}\}\", \"indefinite\")", "Spamname+indefinite"],
-		["javascript:easyblock.block(\"" + target + "\", \"\{\{uw-botublock\}\}\", \"indefinite\", false, false)", "Botname+indefinite"]
+		[function() { easyblock.block(target, "{{uw-ublock}}", "indefinite", false, false); }, "Name+indefinite"],
+		[function() { easyblock.block(target, "{{uw-softerblock}}", "indefinite", false, false); }, "Promosofter+indefinite"],
+		[function() { easyblock.block(target, "{{uw-causeblock}}", "indefinite", false, false); }, "Causeblock+indefinite"],
+		[function() { easyblock.block(target, "{{uw-uhblock}}", "indefinite"); }, "Hardname+indefinite"],
+		[function() { easyblock.block(target, "{{uw-spamublock}}", "indefinite"); }, "Spamname+indefinite"],
+		[function() { easyblock.block(target, "{{uw-botublock}}", "indefinite", false, false); }, "Botname+indefinite"]
 	    ));
 	    this.addlilink(blockoptions, "#", "spam »", "ca-spamblock");
 	    this.makeMenu(document.getElementById("ca-spamblock"), "spamblock-list", new Array(
-		["javascript:easyblock.block(\"" + target + "\", \"\[\[WP:Spam\|Spamming\]\] links to external sites\", \"1 day\")", "spam+1 day"],
-		["javascript:easyblock.block(\"" + target + "\", \"\[\[WP:Spam\|Spamming\]\] links to external sites\", \"3 days\")", "spam+3 days"],
-		["javascript:easyblock.block(\"" + target + "\", \"\[\[WP:Spam\|Spamming\]\] links to external sites\", \"1 week\")", "spam+1 week"],
-		["javascript:easyblock.block(\"" + target + "\", \"\[\[WP:Spam\|Spamming\]\] links to external sites\", \"2 weeks\")", "spam+2 weeks"],
-		["javascript:easyblock.block(\"" + target + "\", \"\[\[WP:Spam\|Spamming\]\] links to external sites\", \"1 month\")", "spam+1 month"],
-		["javascript:easyblock.block(\"" + target + "\", \"\[\[WP:Spam\|Spamming\]\] links to external sites\", \"3 months\")", "spam+3 months"],
-		["javascript:easyblock.block(\"" + target + "\", \"\[\[WP:Spam\|Spamming\]\] links to external sites\", \"6 months\")", "spam+6 months"],
-		["javascript:easyblock.block(\"" + target + "\", \"\[\[WP:Spam\|Spamming\]\] links to external sites\", \"1 year\")", "spam+1 year"],
-		["javascript:easyblock.block(\"" + target + "\", \"\[\[WP:Spam\|Spamming\]\] links to external sites\", \"indefinite\")", "spam+indef"],
-		["javascript:easyblock.block(\"" + target + "\", \"\[\[WP:Spam\|Spamming\]\] links to external sites\", \"indefinite\", true, true, false, false)", "spam+indef+notalk"]
+		[function() { easyblock.block(target, "[[WP:Spam|Spamming]] links to external sites", "1 day"); }, "spam+1 day"],
+		[function() { easyblock.block(target, "[[WP:Spam|Spamming]] links to external sites", "3 days"); }, "spam+3 days"],
+		[function() { easyblock.block(target, "[[WP:Spam|Spamming]] links to external sites", "1 week"); }, "spam+1 week"],
+		[function() { easyblock.block(target, "[[WP:Spam|Spamming]] links to external sites", "2 weeks"); }, "spam+2 weeks"],
+		[function() { easyblock.block(target, "[[WP:Spam|Spamming]] links to external sites", "1 month"); }, "spam+1 month"],
+		[function() { easyblock.block(target, "[[WP:Spam|Spamming]] links to external sites", "3 months"); }, "spam+3 months"],
+		[function() { easyblock.block(target, "[[WP:Spam|Spamming]] links to external sites", "6 months"); }, "spam+6 months"],
+		[function() { easyblock.block(target, "[[WP:Spam|Spamming]] links to external sites", "1 year"); }, "spam+1 year"],
+		[function() { easyblock.block(target, "[[WP:Spam|Spamming]] links to external sites", "indefinite"); }, "spam+indef"],
+		[function() { easyblock.block(target, "[[WP:Spam|Spamming]] links to external sites", "indefinite", true, true, false, false); }, "spam+indef+notalk"]
 	    ));
 	    this.addlilink(blockoptions, "#", "advertising »", "ca-adblock");
 	    this.makeMenu(document.getElementById("ca-adblock"), "adblock-list", new Array(
-		["javascript:easyblock.block(\"" + target + "\", \"\[\[WP:Advertising|Advertising\]\]\", \"1 day\")", "ad+1 day"],
-		["javascript:easyblock.block(\"" + target + "\", \"\[\[WP:Advertising|Advertising\]\]\", \"3 days\")", "ad+3 days"],
-		["javascript:easyblock.block(\"" + target + "\", \"\[\[WP:Advertising|Advertising\]\]\", \"1 week\")", "ad+1 week"],
-		["javascript:easyblock.block(\"" + target + "\", \"\[\[WP:Advertising|Advertising\]\]\", \"2 weeks\")", "ad+2 weeks"],
-		["javascript:easyblock.block(\"" + target + "\", \"\[\[WP:Advertising|Advertising\]\]\", \"1 month\")", "ad+1 month"],
-		["javascript:easyblock.block(\"" + target + "\", \"\[\[WP:Advertising|Advertising\]\]\", \"3 months\")", "ad+3 months"],
-		["javascript:easyblock.block(\"" + target + "\", \"\[\[WP:Advertising|Advertising\]\]\", \"6 months\")", "ad+6 months"],
-		["javascript:easyblock.block(\"" + target + "\", \"\[\[WP:Advertising|Advertising\]\]\", \"1 year\")", "ad+1 year"],
-		["javascript:easyblock.block(\"" + target + "\", \"\[\[WP:Advertising|Advertising\]\]\", \"indefinite\")", "ad+indef"]
+		[function() { easyblock.block(target, "[[WP:Advertising|Advertising]]", "1 day"); }, "ad+1 day"],
+		[function() { easyblock.block(target, "[[WP:Advertising|Advertising]]", "3 days"); }, "ad+3 days"],
+		[function() { easyblock.block(target, "[[WP:Advertising|Advertising]]", "1 week"); }, "ad+1 week"],
+		[function() { easyblock.block(target, "[[WP:Advertising|Advertising]]", "2 weeks"); }, "ad+2 weeks"],
+		[function() { easyblock.block(target, "[[WP:Advertising|Advertising]]", "1 month"); }, "ad+1 month"],
+		[function() { easyblock.block(target, "[[WP:Advertising|Advertising]]", "3 months"); }, "ad+3 months"],
+		[function() { easyblock.block(target, "[[WP:Advertising|Advertising]]", "6 months"); }, "ad+6 months"],
+		[function() { easyblock.block(target, "[[WP:Advertising|Advertising]]", "1 year"); }, "ad+1 year"],
+		[function() { easyblock.block(target, "[[WP:Advertising|Advertising]]", "indefinite"); }, "ad+indef"]
 	    ));
 	    this.addlilink(blockoptions, "#", "npa »", "ca-npablock");
 	    this.makeMenu(document.getElementById("ca-npablock"), "npablock-list", new Array(
-		["javascript:easyblock.block(\"" + target + "\", \"\[\[WP:No personal attacks\|Personal attacks\]\] or \[\[WP:Harassment\|harassment\]\]\", \"1 day\")", "npa+1 day"],
-		["javascript:easyblock.block(\"" + target + "\", \"\[\[WP:No personal attacks\|Personal attacks\]\] or \[\[WP:Harassment\|harassment\]\]\", \"3 days\")", "npa+3 days"],
-		["javascript:easyblock.block(\"" + target + "\", \"\[\[WP:No personal attacks\|Personal attacks\]\] or \[\[WP:Harassment\|harassment\]\]\", \"1 week\")", "npa+1 week"],
-		["javascript:easyblock.block(\"" + target + "\", \"\[\[WP:No personal attacks\|Personal attacks\]\] or \[\[WP:Harassment\|harassment\]\]\", \"2 weeks\")", "npa+2 weeks"],
-		["javascript:easyblock.block(\"" + target + "\", \"\[\[WP:No personal attacks\|Personal attacks\]\] or \[\[WP:Harassment\|harassment\]\]\", \"1 month\")", "npa+1 month"],
-		["javascript:easyblock.block(\"" + target + "\", \"\[\[WP:No personal attacks\|Personal attacks\]\] or \[\[WP:Harassment\|harassment\]\]\", \"3 months\")", "npa+3 months"],
-		["javascript:easyblock.block(\"" + target + "\", \"\[\[WP:No personal attacks\|Personal attacks\]\] or \[\[WP:Harassment\|harassment\]\]\", \"6 months\")", "npa+6 months"],
-		["javascript:easyblock.block(\"" + target + "\", \"\[\[WP:No personal attacks\|Personal attacks\]\] or \[\[WP:Harassment\|harassment\]\]\", \"1 year\")", "npa+1 year"],
-		["javascript:easyblock.block(\"" + target + "\", \"\[\[WP:No personal attacks\|Personal attacks\]\] or \[\[WP:Harassment\|harassment\]\]\", \"indefinite\")", "npa+indef"]
+		[function() { easyblock.block(target, "[[WP:No personal attacks|Personal attacks]] or [[WP:Harassment|harassment]]", "1 day"); }, "npa+1 day"],
+		[function() { easyblock.block(target, "[[WP:No personal attacks|Personal attacks]] or [[WP:Harassment|harassment]]", "3 days"); }, "npa+3 days"],
+		[function() { easyblock.block(target, "[[WP:No personal attacks|Personal attacks]] or [[WP:Harassment|harassment]]", "1 week"); }, "npa+1 week"],
+		[function() { easyblock.block(target, "[[WP:No personal attacks|Personal attacks]] or [[WP:Harassment|harassment]]", "2 weeks"); }, "npa+2 weeks"],
+		[function() { easyblock.block(target, "[[WP:No personal attacks|Personal attacks]] or [[WP:Harassment|harassment]]", "1 month"); }, "npa+1 month"],
+		[function() { easyblock.block(target, "[[WP:No personal attacks|Personal attacks]] or [[WP:Harassment|harassment]]", "3 months"); }, "npa+3 months"],
+		[function() { easyblock.block(target, "[[WP:No personal attacks|Personal attacks]] or [[WP:Harassment|harassment]]", "6 months"); }, "npa+6 months"],
+		[function() { easyblock.block(target, "[[WP:No personal attacks|Personal attacks]] or [[WP:Harassment|harassment]]", "1 year"); }, "npa+1 year"],
+		[function() { easyblock.block(target, "[[WP:No personal attacks|Personal attacks]] or [[WP:Harassment|harassment]]", "indefinite"); }, "npa+indef"]
 	    ));
 	    this.addlilink(blockoptions, "#", "sockpuppet »", "ca-sockblock");
 	    this.makeMenu(document.getElementById("ca-sockblock"), "sockblock-list", new Array(
-		["javascript:easyblock.block(\"" + target + "\", \"sockpuppet\", \"\")", "suspectedsock"],
-		["javascript:easyblock.block(\"" + target + "\", \"confirmedsockpuppet\", \"\")", "confirmedsock"]
+		[function() { easyblock.block(target, "sockpuppet", ""); }, "suspectedsock"],
+		[function() { easyblock.block(target, "confirmedsockpuppet", ""); }, "confirmedsock"]
 	    ));
 	    this.addlilink(blockoptions, "#", "edit war & 3RR »", "ca-ewblock");
 	    this.makeMenu(document.getElementById("ca-ewblock"), "ewblock-list", new Array(
-		["javascript:easyblock.block(\"" + safeTargetForJsHref + "\", \"\[\[WP:Edit war|Edit-warring\]\]\", \"24 hours\")", "EW+24 hours"],
-		["javascript:easyblock.block(\"" + safeTargetForJsHref + "\", \"\[\[WP:Edit war|Edit-warring\]\]\", \"31 hours\")", "EW+31 hours"],
-		["javascript:easyblock.block(\"" + safeTargetForJsHref + "\", \"\[\[WP:Edit war|Edit-warring\]\]\", \"48 hours\")", "EW+48 hours"],
-		["javascript:easyblock.block(\"" + safeTargetForJsHref + "\", \"\[\[WP:Edit war|Edit-warring\]\]\", \"3 days\")", "EW+3 days"],
-		["javascript:easyblock.block(\"" + safeTargetForJsHref + "\", \"\[\[WP:Edit war|Edit-warring\]\]\", \"1 week\")", "EW+1 week"],
-		["javascript:easyblock.block(\"" + safeTargetForJsHref + "\", \"\[\[WP:3RR|3RR\]\] violation\", \"24 hours\")", "3rr+24 hours"],
-		["javascript:easyblock.block(\"" + safeTargetForJsHref + "\", \"\[\[WP:3RR|3RR\]\] violation\", \"31 hours\")", "3rr+31 hours"],
-		["javascript:easyblock.block(\"" + safeTargetForJsHref + "\", \"\[\[WP:3RR|3RR\]\] violation\", \"48 hours\")", "3rr+48 hours"],
-		["javascript:easyblock.block(\"" + safeTargetForJsHref + "\", \"\[\[WP:3RR|3RR\]\] violation\", \"3 days\")", "3rr+3 days"],
-		["javascript:easyblock.block(\"" + safeTargetForJsHref + "\", \"\[\[WP:3RR|3RR\]\] violation\", \"1 week\")", "3rr+1 week"]
+		[function() { easyblock.block(target, "[[WP:Edit war|Edit-warring]]", "24 hours"); }, "EW+24 hours"],
+		[function() { easyblock.block(target, "[[WP:Edit war|Edit-warring]]", "31 hours"); }, "EW+31 hours"],
+		[function() { easyblock.block(target, "[[WP:Edit war|Edit-warring]]", "48 hours"); }, "EW+48 hours"],
+		[function() { easyblock.block(target, "[[WP:Edit war|Edit-warring]]", "3 days"); }, "EW+3 days"],
+		[function() { easyblock.block(target, "[[WP:Edit war|Edit-warring]]", "1 week"); }, "EW+1 week"],
+		[function() { easyblock.block(target, "[[WP:3RR|3RR]] violation", "24 hours"); }, "3rr+24 hours"],
+		[function() { easyblock.block(target, "[[WP:3RR|3RR]] violation", "31 hours"); }, "3rr+31 hours"],
+		[function() { easyblock.block(target, "[[WP:3RR|3RR]] violation", "48 hours"); }, "3rr+48 hours"],
+		[function() { easyblock.block(target, "[[WP:3RR|3RR]] violation", "3 days"); }, "3rr+3 days"],
+		[function() { easyblock.block(target, "[[WP:3RR|3RR]] violation", "1 week"); }, "3rr+1 week"]
 	    ));
-	    this.addlilink(blockoptions, "javascript:easyblock.block(\"" + safeTargetForJsHref + "\", \"[[WP:Long term abuse|Long-term abuse]]\", \"indefinite\", true, true, true, false)", "lta+indef");
+	    this.addlilink(blockoptions, function() { easyblock.block(target, "[[WP:Long term abuse|Long-term abuse]]", "indefinite", true, true, true, false); }, "lta+indef");
 	    this.addlilink(blockoptions, "/wiki/Special:Block/" + encodedTarget, 'custom block');
 	    if(ebPrefs.showOnClick) {
 		var items = document.querySelectorAll("li.blockmenu")[0].getElementsByTagName("ul")[0];
