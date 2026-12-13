@@ -56,7 +56,15 @@ function UserHistory() {
 
             // remove useless interface
             var histPar = document.getElementById('mw-history-compare');
-            histPar.innerHTML = '<span style="padding: 4px;">isolating edits by <strong>' + user + '</strong> - please wait...</span>';
+            var wait = document.createElement('span');
+            wait.style.padding = '4px';
+            var who = document.createElement('strong');
+            who.textContent = user;
+            wait.appendChild(document.createTextNode('isolating edits by '));
+            wait.appendChild(who);
+            wait.appendChild(document.createTextNode(' - please wait...'));
+            histPar.textContent = '';
+            histPar.appendChild(wait);
 
             var apiLink = '?action=query&format=xml&prop=revisions&titles='+mw.config.get('wgPageName')+'&rvprop=ids|timestamp|flags|comment|user|size&rvlimit=500&rvuser='+user+'';
 
