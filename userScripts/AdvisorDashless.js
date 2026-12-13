@@ -258,7 +258,7 @@ ct.observe(window, 'load', function () {
     ct.eSuggestions.style.color = '#888';
     var e = document.getElementById('editform');
     while (true) {
-	var p = e.previousSibling;
+	var p = e && e.previousSibling;
 	if ( (p == null) || ((p.nodeType == 1) && (p.id != 'toolbar')) ) {
 	    break;
 	}
@@ -1032,7 +1032,7 @@ if (!ct.noDefaultRules && (!mw.config.get('wgContentLanguage') || (mw.config.get
 
 	// U+201e and U+201c are opening and closing double quotes
 	// U+2013 and U+2014 are an ndash and an mdash
-	var re = /\[\[(\w+) language\|\1\]\] *: (\'+)*([{letter} \"\'\u201e\u201c\/\u2014\u2013\-]+)(?:\2)/g;
+	var re = /\[\[(\w+) language\|\1\]\] *: (\'+)?([{letter} \"\'\u201e\u201c\/\u2014\u2013\-]+)(?:\2)/g;
 	re = ct.fixRegExp(re);
 	var a = ct.getAllMatches(re, s);
 	var b = [];
