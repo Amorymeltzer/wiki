@@ -123,16 +123,15 @@ sub findLocalGroupMembers {
     # groups for around a thousand users, so it does shake out to be worth it to
     # remove the two leading and uninteresting groups (* and user).  Previously,
     # I removed the first three uninteresting groups, to include autoconfirmed
-    # as well, but that's not 100% reliable.  There's the "user" "Edit filter"
-    # that annoyingly exists and has sysop rights (in theory tracked at
-    # <https://phabricator.wikimedia.org/T212268>), and doesn't have
-    # autoconfirmed.  That means it would get removed.  Also, there are several
-    # bots with sysop rights; those get taken care of, because while they don't
-    # have autoconfirmed, they *do* have bot, which gets removed instead.
-    # Still, that's kind of fragile, and one can imagine some annoying future
-    # where administrator replaces sysop or some other such thing.  It's faster
-    # to do 3 and just add in the "Edit filter" user as I did before, but this
-    # feels safer and more widely applicable, and things are fast enough.
+    # as well, but that's not 100% reliable.  There used to be an "Edit filter"
+    # "user" that existed and had sysop rights without autoconfirmed, meaning it
+    # would get removed.  There *are* several bots with sysop rights; those get
+    # taken care of, because while they don't have autoconfirmed, they *do* have
+    # bot, which gets removed instead.  Still, that's kind of fragile, and one
+    # can imagine some annoying future where administrator replaces sysop or
+    # some other such thing.  It's faster to do 3 and just add in the "Edit
+    # filter" user as I did before, but this feels safer and more widely
+    # applicable, and things are fast enough.
     foreach my $group (@{$userHash->{groups}}[2 .. $#{$userHash->{groups}}]) {
       $dataHash{$group}{$userHash->{name}} = 1 if $interestedGroups{$group};
     }
