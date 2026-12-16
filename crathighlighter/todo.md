@@ -25,6 +25,7 @@
 - [ ] Log::Log4perl stuff only in main script, getConfig, and various API-related things.  Could do that only in separate module?  Stupid?  Definitely stupid.  But maybe a way to handle config...?
 - [ ] Test `File::Slurper` imports, and better check in main script (`-R`, `-W`, `-e`, `-f`, `-s`).  See <https://rt.cpan.org/Public/Bug/Display.html?id=114341> and <https://github.com/Leont/file-slurp-sane/issues/9>
 - [ ] Something better when the JSON is invalid.  Dies at `my ($fileState, $fileAdded, $fileRemoved) = cmpJSON(\%queryHash, $jsonTemplate->decode($fileJSON));` with `FATAL: malformed JSON string, neither tag, array, object, number, string or atom, at character offset 0 (before "(end of string)") at ...`.  I could do something better there?
+  - [ ] Could do something similar in `cmpJSON` to what `findArbComJSON` does with `decode`?  Maybe move all `JSON::MaybeXS` stuff into the library, handle it there?
 
 ## ArbCom Members
 

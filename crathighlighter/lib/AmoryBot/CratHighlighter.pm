@@ -204,7 +204,6 @@ sub findArbComJSON {
 
   my $entries;
   my $jsonTemplate = JSON::MaybeXS->new(canonical => 1, indent => 1, space_after => 1);
-  # Try to decode.  Should use this style for main script errors FIXME TODO
   if (!eval {$entries = $jsonTemplate->decode($jsonText); 1}) {
     chomp(my $err = $EVAL_ERROR);
     croak "Invalid ArbCom members JSON: $err";
