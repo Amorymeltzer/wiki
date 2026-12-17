@@ -182,8 +182,7 @@ foreach my $group (@{$groups}) {
 		   summary       => $editSummary,
 		   formatversion => 2
 		  });
-      # Now that we're saving the response, is there value in... doing something
-      # with it?  Checking it?  FIXME TODO
+      checkEdit($editResponse, $title);
       logWarnings($editResponse);
       $wikiNote .= ".  Pushing now... $mw->{response}->{_msg}";
     } else {

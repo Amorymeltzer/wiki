@@ -18,15 +18,15 @@ AmoryBot::CratHighlighter
 
 =head1 VERSION
 
-Version 0.8.14
+Version 0.8.15
 
 =cut
 
-our $VERSION = '0.8.14';
+our $VERSION = '0.8.15';
 
 # Actually allow methods to be exported
 use Exporter 'import';
-our @EXPORT_OK   = qw(processPagesData findStewardMembers findLocalGroupMembers findArbComMembers cmpJSON changeSummary oxfordComma mapGroups buildNote createEmail botShutoffs buildMW configLogging withTimestamp fetchAllUsers getPageContent mwErrorMessage apiWarnings emptyGroups dieNice findArbComJSON chooseArbCom);
+our @EXPORT_OK   = qw(processPagesData findStewardMembers findLocalGroupMembers findArbComMembers cmpJSON changeSummary oxfordComma mapGroups buildNote createEmail botShutoffs buildMW configLogging withTimestamp fetchAllUsers getPageContent mwErrorMessage apiWarnings emptyGroups dieNice findArbComJSON chooseArbCom checkEditResponse);
 our %EXPORT_TAGS = (all => \@EXPORT_OK);
 
 
@@ -82,6 +82,8 @@ my $maxArbs = 15;
 =item * L</mwErrorMessage>
 
 =item * L</apiWarnings>
+
+=item * L</checkEditResponse>
 
 =item * L</emptyGroups>
 
@@ -798,6 +800,32 @@ sub apiWarnings {
   # Boo!
   my %warnings = %{$response->{warnings}};
   return map {"$_: $warnings{$_}{warnings}"} sort keys %warnings;
+}
+
+=head2 checkEditResponse
+
+Check that an C<action=edit> API response actually reports success, otherwise
+croaking with the page title and whatever else is there.  I think MediaWiki::API
+itself only dies where there's an C<error> in the response, but an edit that
+fails has C<Failure> as its C<result>.
+
+=cut
+
+sub checkEditResponse {
+  my ($response, $title) = @_;
+  # Don't *need* the title, but it helps to know where we fucked up.  In theory
+  # we could (should?) confirm that the title matches the edit->title item.
+  croak $errData if !$title;
+  croak "No edit response for \"$title\"" if !$response;
+
+  my $edit   = $response->{edit} // {};
+  my $result = $edit->{result} // 'no result';
+  # The only good one
+  return if $result eq 'Success';
+
+  # Failures should have an explanation with a code and info
+  my $detail = join q{: }, grep {defined} $edit->@{qw(code info)};
+  croak "Edit of \"$title\" did not succeed: $result".($detail ? " ($detail)" : q{});
 }
 
 
