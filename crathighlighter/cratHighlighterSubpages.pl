@@ -27,7 +27,7 @@ BEGIN {
 
 # Allow script to be run from elsewhere by prepending the local library to @INC
 use lib $scriptDir.'/lib';
-use AmoryBot::CratHighlighter qw(:all);
+use AmoryBot::CratHighlighter qw(apiWarnings botShutoffs buildMW changeSummary checkEditResponse chooseArbCom cmpJSON configLogging createEmail emptyGroups fetchAllUsers findLocalGroupMembers findStewardMembers mapGroups processPagesData withTimestamp);
 
 # Output to terminal in utf-8, Alaa and Torai friendly
 binmode STDOUT, ':encoding(UTF-8)';
