@@ -182,7 +182,7 @@ foreach my $group (@{$groups}) {
 		   summary       => $editSummary,
 		   formatversion => 2
 		  });
-      checkEdit($editResponse, $title);
+      checkEditResponse($editResponse, $title);
       logWarnings($editResponse);
       $wikiNote .= ".  Pushing now... $mw->{response}->{_msg}";
     } else {
