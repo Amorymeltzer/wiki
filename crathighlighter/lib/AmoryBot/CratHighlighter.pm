@@ -9,7 +9,7 @@ use POSIX   qw(strftime);
 
 # Used in buildNote and createEmail
 use List::Util qw(uniqstr);
-# Only needed in findArbComJSON
+# Used in encodeGroupJSON and findArbComJSON
 use JSON::MaybeXS ();
 
 =head1 NAME
@@ -18,18 +18,19 @@ AmoryBot::CratHighlighter
 
 =head1 VERSION
 
-Version 0.8.15
+Version 0.8.16
 
 =cut
 
-our $VERSION = '0.8.15';
+our $VERSION = '0.8.16';
 
 # Actually allow methods to be exported
 use Exporter 'import';
-our @EXPORT_SCRIPT = qw(apiWarnings botShutoffs buildMW changeSummary checkEditResponse chooseArbCom cmpJSON configLogging createEmail emptyGroups fetchAllUsers findLocalGroupMembers findStewardMembers mapGroups processPagesData withTimestamp);
+our @EXPORT_SCRIPT = qw(apiWarnings botShutoffs buildMW changeSummary checkEditResponse chooseArbCom cmpJSON configLogging createEmail emptyGroups encodeGroupJSON fetchAllUsers findLocalGroupMembers findStewardMembers mapGroups processPagesData withTimestamp);
 our @EXPORT_DEBUG  = qw(buildNote   dieNice     findArbComJSON findArbComMembers getPageContent mwErrorMessage oxfordComma);
 our @EXPORT_OK     = (@EXPORT_SCRIPT, @EXPORT_DEBUG);
 our %EXPORT_TAGS   = (script => \@EXPORT_SCRIPT, debug => \@EXPORT_DEBUG, all => \@EXPORT_OK);
+
 
 # Common error messages
 my $errData = 'Missing data';
@@ -39,6 +40,9 @@ my $errPage = 'No page data in query result';
 # result of the latest [[WP:ACERFC]].  Used in findArbComMembers to warn if we
 # get too many because of formatting changes.
 my $maxArbs = 15;
+
+# Template for generating JSON, sorted and prettyish
+my $jsonTemplate = JSON::MaybeXS->new(canonical => 1, indent => 1, space_after => 1);
 
 =head1 EXPORTS
 
@@ -57,6 +61,8 @@ my $maxArbs = 15;
 =item * L</chooseArbCom>
 
 =item * L</cmpJSON>
+
+=item * L</encodeGroupJSON>
 
 =item * L</changeSummary>
 
@@ -206,7 +212,6 @@ sub findArbComJSON {
   croak $errData if !$jsonText;
 
   my $entries;
-  my $jsonTemplate = JSON::MaybeXS->new(canonical => 1, indent => 1, space_after => 1);
   if (!eval {$entries = $jsonTemplate->decode($jsonText); 1}) {
     chomp(my $err = $EVAL_ERROR);
     croak "Invalid ArbCom members JSON: $err";
@@ -398,6 +403,23 @@ sub cmpJSON {
   # 1 is the negated equality, indicating that yes, there are differences
   return (1, [sort @added], [sort keys %{$objectRef}]);
 }
+
+=head2 encodeGroupJSON
+
+Encode a hashref as JSON, sorted and prettified as per template: C<canonical>,
+C<indent>, C<space_after>.  Used mainly to encode group members for on-wiki
+pages and local files.
+
+=cut
+
+sub encodeGroupJSON {
+  my $groupRef = shift;
+  croak $errData if !$groupRef;
+  croak 'groupRef not a hashref' if ref $groupRef ne ref {};
+
+  return $jsonTemplate->encode($groupRef);
+}
+
 
 =head2 changeSummary
 

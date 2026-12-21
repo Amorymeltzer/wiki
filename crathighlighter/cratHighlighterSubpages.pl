@@ -111,11 +111,14 @@ my %pagesContent = getPageGroups(map {@{$pageTitles{$_}}} @{$groups});
 my (@localChange, @wikiChange);
 # Hold all changes for later
 my %changes;
-# Template for generating JSON, sorted and prettyish
-# Use decode_json and encode_json instead of encode and decode?  Gets annoying,
-# and means using Encode to handle non-ascii script, I think?
+# Decoder for JSON read from local files; encoding handled by encodeGroupJSON.
+# I wonder if it's smarter to have the library export the template, and just use
+# that for decoding too?  Maybe stupid but it would mean I could move
+# JSON::MaybeXS out of here and it would just be in the library?  FIXME TODO
+# Also, should I use decode_json and encode_json instead of encode and decode?
+# Gets annoying, and means using Encode to handle non-ascii script, I think?
 # https://metacpan.org/pod/JSON::MaybeXS TODO FIXME
-my $jsonTemplate = JSON::MaybeXS->new(canonical => 1, indent => 1, space_after => 1);
+my $jsonDecoder = JSON::MaybeXS->new;
 foreach my $group (@{$groups}) {
   my %queryHash = %{${$groupsStore}{$group}};    # Just the specific rights hash we want
   my $queryJSON;                                 # JSON will only be built from the query if there are any updates
@@ -130,7 +133,7 @@ foreach my $group (@{$groups}) {
   # should maybe test them? FIXME TODO An empty/missing file will fail in
   # cmpJSON in the next line.
   my $fileJSON = read_text("$scriptDir/$file");
-  my ($fileState, $fileAdded, $fileRemoved) = cmpJSON(\%queryHash, $jsonTemplate->decode($fileJSON));
+  my ($fileState, $fileAdded, $fileRemoved) = cmpJSON(\%queryHash, $jsonDecoder->decode($fileJSON));
 
   my $note;
   if ($fileState) {
@@ -138,7 +141,7 @@ foreach my $group (@{$groups}) {
     $note = "$file changed: ".changeSummary($fileAdded, $fileRemoved)."\n";
 
     # Build JSON from the received query now that we need it
-    $queryJSON = $jsonTemplate->encode(\%queryHash);
+    $queryJSON = encodeGroupJSON(\%queryHash);
     # Write changes, handles it's own errors, see above note for read_text
     write_text("$scriptDir/$file", $queryJSON);
 
@@ -154,7 +157,7 @@ foreach my $group (@{$groups}) {
   my @wikiNotes;
   foreach my $title (@{$pageTitles{$group}}) {
     my $wikiJSON = $pagesContent{$title}[1];
-    my ($wikiState, $wikiAdded, $wikiRemoved) = cmpJSON(\%queryHash, $jsonTemplate->decode($wikiJSON));
+    my ($wikiState, $wikiAdded, $wikiRemoved) = cmpJSON(\%queryHash, $jsonDecoder->decode($wikiJSON));
     next if !$wikiState;
 
     my $summary  = changeSummary($wikiAdded, $wikiRemoved);
@@ -172,7 +175,7 @@ foreach my $group (@{$groups}) {
 
       # Build JSON if not already done so above; only likely if the wiki is out
       # of date but the local files aren't for some reason
-      $queryJSON ||= $jsonTemplate->encode(\%queryHash);
+      $queryJSON ||= encodeGroupJSON(\%queryHash);
       my $editResponse =
 	$mw->edit({action        => 'edit',
 		   assert        => 'user',
