@@ -4,7 +4,7 @@ use 5.036;
 
 # Relies upon buildNote (which relies upon oxfordComma)
 use AmoryBot::CratHighlighter qw(createEmail);
-use Test::More tests => 15;
+use Test::More tests => 19;
 use Test::Fatal qw(exception);
 
 
@@ -84,8 +84,25 @@ is(createEmail(\@l, \@w, \%testData, $push, \@warn), $warnAndChangesNote, 'warni
 
 # One entry per changed page
 my %noChanges = (addedPages => [], removedPages => []);
-is(createEmail(\@null, [qw(arbcom arbcom)], \%noChanges, $push),  "CratHighlighter updates (AC AC)\n\nPages: 2 updated (AC AC)", 'Two pages, one group, pushed');
-is(createEmail(\@null, [qw(arbcom arbcom)], \%noChanges, !$push), "CratHighlighter updates\n\nPages: 2 not updated (AC AC)",     'Two pages, one group, not pushed');
+is(createEmail(\@null, [qw(arbcom arbcom)], \%noChanges, $push),  "$header (AC AC)\n\nPages: 2 updated (AC AC)", 'Two pages, one group, pushed');
+is(createEmail(\@null, [qw(arbcom arbcom)], \%noChanges, !$push), $headerBare.'Pages: 2 not updated (AC AC)',    'Two pages, one group, not pushed');
+
+
+# Created from nothing: count, don't list
+is(createEmail(['sysop'], \@null, {createdFiles => ['SYS']}, $push), $headerBare."Files: 1 updated (SYS)\n\tCreated: SYS", 'Created only');
+# Files created from scratch get listed first
+my $filesNew = makeString($filesHeader, "\tCreated: SYS and B", $filesAdded, $filesRemoved);
+is(createEmail(\@l, \@w, {%testData, createdFiles => ['SYS', 'B']}, $push), $headerPlus.makeString($filesNew, $pages), 'Created files');
+
+
+# Shouldn't ever be reachable since a changed group will/should always have a
+# list of names associated with it?  But pin the behavior that changed groups
+# but no lists provided/no change data means we still get a note.  This is
+# probably bad?  FIXME TODO
+my $headersOnly = makeString($filesHeader, $pagesHeader);
+is(createEmail(\@l, \@w, {}, $push), $headerPlus.$headersOnly, 'no lists');
+is(createEmail(\@l, \@w), $headerPlus.$headersOnly, 'no changeRef');
+
 
 
 # Make creating strings easier

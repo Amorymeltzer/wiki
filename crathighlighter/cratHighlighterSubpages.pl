@@ -125,12 +125,16 @@ foreach my $group (@{$groups}) {
   # at least check the file exists before reading, allowing decodeJSON to just
   # treat a missing file as empty JSON and carry on
   my $fileJSON = -e $path ? read_text($path) : undef;
-  my ($fileState, $fileAdded, $fileRemoved) = cmpJSON(\%queryHash, decodeJSON($fileJSON, $file, 1));
+  my $fileData = decodeJSON($fileJSON, $file, 1);
+  # If the file is empty, we're creating the file fresh, not changing anything,
+  # so the report can get loud
+  my $init = !$fileData->%*;
+  my ($fileState, $fileAdded, $fileRemoved) = cmpJSON(\%queryHash, $fileData);
 
   my $note;
   if ($fileState) {
     push @localChange, $group;
-    $note = "$file changed: ".changeSummary($fileAdded, $fileRemoved)."\n";
+    $note = "$file changed: ".changeSummary($fileAdded, $fileRemoved, $init)."\n";
 
     # Build JSON from the received query now that we need it
     $queryJSON = encodeJSON(\%queryHash);
@@ -139,8 +143,13 @@ foreach my $group (@{$groups}) {
     # (<https://rt.cpan.org/Public/Bug/Display.html?id=114341>)? FIXME TODO
     write_text($path, $queryJSON);
 
-    push @{$changes{addedFiles}},   mapGroups($group, \@{$fileAdded});
-    push @{$changes{removedFiles}}, mapGroups($group, \@{$fileRemoved});
+    # Creating would list everyone, , so just note which groups were created
+    if ($init) {
+      push @{$changes{createdFiles}}, mapGroups($group);
+    } else {
+      push @{$changes{addedFiles}},   mapGroups($group, \@{$fileAdded});
+      push @{$changes{removedFiles}}, mapGroups($group, \@{$fileRemoved});
+    }
   }
 
 

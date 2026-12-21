@@ -18,11 +18,11 @@ AmoryBot::CratHighlighter
 
 =head1 VERSION
 
-Version 0.8.17
+Version 0.8.18
 
 =cut
 
-our $VERSION = '0.8.17';
+our $VERSION = '0.8.18';
 
 # Actually allow methods to be exported
 use Exporter 'import';
@@ -456,24 +456,34 @@ sub decodeJSON {
 
 =head2 changeSummary
 
+Write a summary of added/removed users from the provided array references.  Uses
+oxfordComma below for proper grammar.  Used as the basis for the on-wiki edit
+summary and for the emailed note.  Optional third parameter indicates when a
+file has been created, so just report the count, rather than list everybody.
+Shouldn't happen outside of testing or major errors.
+
 =cut
 
-# Write a summary of added/removed users from the provided array references.
-# Uses oxfordComma below for proper grammar.  Used as the basis for the on-wiki
-# edit summary and for the emailed note.
 sub changeSummary {
-  my ($addedRef, $removedRef) = @_;
+  my ($addedRef, $removedRef, $init) = @_;
   # Empty arrays are okay, but missing arrays are not!
   croak $errData if (!$addedRef || !$removedRef);
 
+  # Starting over from nothing means everyone looks new, so just count them
+  # rather than report every name.  Hopefully never used!
+  if ($init) {
+    my $count = scalar $addedRef->@*;
+    return "Created with $count user".($count == 1 ? q{} : 's');
+  }
+
   my $change = q{};
 
-  if (scalar @{$addedRef}) {
-    $change .= 'Added '.oxfordComma(@{$addedRef});
+  if (scalar $addedRef->@*) {
+    $change .= 'Added '.oxfordComma($addedRef->@*);
   }
-  if (scalar @{$removedRef}) {
+  if (scalar $removedRef->@*) {
     $change .= '; ' if length $change;
-    $change .= 'Removed '.oxfordComma(@{$removedRef});
+    $change .= 'Removed '.oxfordComma($removedRef->@*);
   }
 
   return $change;
@@ -552,6 +562,9 @@ sub createEmail {
   my ($localRef, $wikiRef, $changeRef, $skipPush, $warnRef) = @_;
   croak $errData if (!$localRef || !$wikiRef);
 
+  # The lists only exist if something was put into them, so missing means empty
+  my %change = map {$_ => $changeRef->{$_} // []} qw(createdFiles addedFiles removedFiles addedPages removedPages);
+
   my $updateNote = 'CratHighlighter updates';
   my $short;
   # Include pages changed if pushing and available.  Maybe I should always have
@@ -573,8 +586,9 @@ sub createEmail {
   my $local = @{$localRef};
   if ($local) {
     $short = join q{ }, map {mapGroups($_)} @{$localRef};
-    # Remove empty items
-    $updateNote .= join "\n", grep {$_ ne q{}} ("Files: $local updated ($short)", buildNote('Added', $changeRef->{addedFiles}), buildNote('Removed', $changeRef->{removedFiles}));
+    # Remove empty items then add to the note
+    $updateNote .= join "\n", grep {$_ ne q{}} ("Files: $local updated ($short)", buildNote('Created', $change{createdFiles}), buildNote('Added', $change{addedFiles}), buildNote('Removed', $change{removedFiles}));
+
   }
 
   # Notify on pushed changes
@@ -584,8 +598,8 @@ sub createEmail {
     $updateNote .= "Pages: $wiki ";
     $short       = join q{ }, map {mapGroups($_)} @{$wikiRef};
     if (!$skipPush) {
-      # Remove empty items
-      $updateNote .= join "\n", grep {$_ ne q{}} ("updated ($short)", buildNote('Added', $changeRef->{addedPages}), buildNote('Removed', $changeRef->{removedPages}));
+      # Remove empty items then add to the note
+      $updateNote .= join "\n", grep {$_ ne q{}} ("updated ($short)", buildNote('Added', $change{addedPages}), buildNote('Removed', $change{removedPages}));
     } else {
       $updateNote .= "not updated ($short)";
     }
@@ -717,7 +731,7 @@ sub configLogging {
   # Only if not being run automatically, known thanks to CRON=1 in k8s envvars
   my $traceLog = {level  => $quiet ? 'OFF' : 'TRACE',
 		  file   => 'STDOUT',
-		 # Datetime: message
+		  # Datetime: message
 		  layout => '%d{yyyy-MM-dd HH:mm:ss}: %m{indent}%n'
 		 };
   return $ENV{CRON} ? ($infoLog) : ($infoLog, $traceLog);
