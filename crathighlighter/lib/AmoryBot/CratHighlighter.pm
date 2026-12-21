@@ -26,9 +26,10 @@ our $VERSION = '0.8.15';
 
 # Actually allow methods to be exported
 use Exporter 'import';
-our @EXPORT_OK   = qw(processPagesData findStewardMembers findLocalGroupMembers findArbComMembers cmpJSON changeSummary oxfordComma mapGroups buildNote createEmail botShutoffs buildMW configLogging withTimestamp fetchAllUsers getPageContent mwErrorMessage apiWarnings emptyGroups dieNice findArbComJSON chooseArbCom checkEditResponse);
-our %EXPORT_TAGS = (all => \@EXPORT_OK);
-
+our @EXPORT_SCRIPT = qw(apiWarnings botShutoffs buildMW changeSummary checkEditResponse chooseArbCom cmpJSON configLogging createEmail emptyGroups fetchAllUsers findLocalGroupMembers findStewardMembers mapGroups processPagesData withTimestamp);
+our @EXPORT_DEBUG  = qw(buildNote   dieNice     findArbComJSON findArbComMembers getPageContent mwErrorMessage oxfordComma);
+our @EXPORT_OK     = (@EXPORT_SCRIPT, @EXPORT_DEBUG);
+our %EXPORT_TAGS   = (script => \@EXPORT_SCRIPT, debug => \@EXPORT_DEBUG, all => \@EXPORT_OK);
 
 # Common error messages
 my $errData = 'Missing data';
