@@ -7,7 +7,7 @@ use Test::More;
 
 # Kubernetes LOGNAME added manually via toolforge envvars
 if ($ENV{RELEASE_TESTING} || ($ENV{LOGNAME} // q{}) eq 'tools.amorybot.k8s') {
-  plan tests => 35;
+  plan tests => 36;
 } else {
   plan skip_all => 'Tests annoying when developing';
 }

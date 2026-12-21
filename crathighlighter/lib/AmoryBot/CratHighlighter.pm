@@ -9,7 +9,7 @@ use POSIX   qw(strftime);
 
 # Used in buildNote and createEmail
 use List::Util qw(uniqstr);
-# Used in encodeGroupJSON and findArbComJSON
+# Used in decodeJSON, encodeJSON, and findArbComJSON
 use JSON::MaybeXS ();
 
 =head1 NAME
@@ -18,15 +18,15 @@ AmoryBot::CratHighlighter
 
 =head1 VERSION
 
-Version 0.8.16
+Version 0.8.17
 
 =cut
 
-our $VERSION = '0.8.16';
+our $VERSION = '0.8.17';
 
 # Actually allow methods to be exported
 use Exporter 'import';
-our @EXPORT_SCRIPT = qw(apiWarnings botShutoffs buildMW changeSummary checkEditResponse chooseArbCom cmpJSON configLogging createEmail emptyGroups encodeGroupJSON fetchAllUsers findLocalGroupMembers findStewardMembers mapGroups processPagesData withTimestamp);
+our @EXPORT_SCRIPT = qw(apiWarnings botShutoffs buildMW changeSummary checkEditResponse chooseArbCom cmpJSON configLogging createEmail emptyGroups encodeJSON decodeJSON fetchAllUsers findLocalGroupMembers findStewardMembers mapGroups processPagesData withTimestamp);
 our @EXPORT_DEBUG  = qw(buildNote   dieNice     findArbComJSON findArbComMembers getPageContent mwErrorMessage oxfordComma);
 our @EXPORT_OK     = (@EXPORT_SCRIPT, @EXPORT_DEBUG);
 our %EXPORT_TAGS   = (script => \@EXPORT_SCRIPT, debug => \@EXPORT_DEBUG, all => \@EXPORT_OK);
@@ -62,7 +62,9 @@ my $jsonTemplate = JSON::MaybeXS->new(canonical => 1, indent => 1, space_after =
 
 =item * L</cmpJSON>
 
-=item * L</encodeGroupJSON>
+=item * L</encodeJSON>
+
+=item * L</decodeJSON>
 
 =item * L</changeSummary>
 
@@ -404,15 +406,18 @@ sub cmpJSON {
   return (1, [sort @added], [sort keys %{$objectRef}]);
 }
 
-=head2 encodeGroupJSON
+=head2 encodeJSON
 
 Encode a hashref as JSON, sorted and prettified as per template: C<canonical>,
-C<indent>, C<space_after>.  Used mainly to encode group members for on-wiki
-pages and local files.
+C<indent>, C<space_after>; a counterpart to L</decodeJSON>.  Used mainly to
+encode group members for on-wiki pages and local files.
+
+Uses C<encode> rather than C<encode_json> from JSON::MaybeXS since File::Slurper
+and MediaWiki::API both give and take characters, not UTF-8 bytes.
 
 =cut
 
-sub encodeGroupJSON {
+sub encodeJSON {
   my $groupRef = shift;
   croak $errData if !$groupRef;
   croak 'groupRef not a hashref' if ref $groupRef ne ref {};
@@ -420,6 +425,38 @@ sub encodeGroupJSON {
   return $jsonTemplate->encode($groupRef);
 }
 
+=head2 decodeJSON
+
+Decode some JSON into a hash reference; a counterpart to L</encodeJSON>.
+Requires the second parameter C<$label> to name the file name or page title in
+any error or warning (this is maybe overkill?  But helpful!).  If the text is
+missing or empty, it will croak unless an optional third parameter is provided,
+in which case it will simply act as if the JSON was empty and return an empty
+hash; otherwise invalid JSON will croak.
+
+Uses C<decode> rather than C<decode_json> from JSON::MaybeXS since File::Slurper
+and MediaWiki::API both give and take characters, not UTF-8 bytes.
+
+=cut
+
+sub decodeJSON {
+  my ($text, $label, $init) = @_;
+  croak $errData if !defined $label;
+
+  # Missing, empty, or whitespace-only
+  if (!defined $text || $text !~ /\S/) {
+    croak "$label is missing or empty" if !$init;
+
+    carp "$label is missing or empty, treating as {}";
+    return {};
+  }
+
+  my $dataRef;
+  eval {$dataRef = $jsonTemplate->decode($text); 1} or croak "$label is not valid JSON: $EVAL_ERROR";
+  croak "$label is not a hashRef" if ref $dataRef ne 'HASH';
+
+  return $dataRef;
+}
 
 =head2 changeSummary
 

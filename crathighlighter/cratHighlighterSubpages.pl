@@ -18,8 +18,8 @@ GetOptions(\%opts, 'P', 'n', 'L', 'help' => sub {usage(0)}) or usage(1);
 # Get ready for local lib by finding out where this script is.  Also used
 # elsewhere for logs and proper reading/writing of files
 my $scriptDir;
-use Cwd 'abs_path';
-use File::Basename 'dirname';
+use Cwd qw(abs_path);
+use File::Basename qw(dirname);
 
 BEGIN {
   $scriptDir = dirname abs_path __FILE__;
@@ -27,13 +27,12 @@ BEGIN {
 
 # Allow script to be run from elsewhere by prepending the local library to @INC
 use lib $scriptDir.'/lib';
-use AmoryBot::CratHighlighter qw(apiWarnings botShutoffs buildMW changeSummary checkEditResponse chooseArbCom cmpJSON configLogging createEmail emptyGroups fetchAllUsers findLocalGroupMembers findStewardMembers mapGroups processPagesData withTimestamp);
+use AmoryBot::CratHighlighter qw(apiWarnings botShutoffs buildMW changeSummary checkEditResponse chooseArbCom cmpJSON configLogging createEmail decodeJSON emptyGroups encodeJSON fetchAllUsers findLocalGroupMembers findStewardMembers mapGroups processPagesData withTimestamp);
 
 # Output to terminal in utf-8, Alaa and Torai friendly
 binmode STDOUT, ':encoding(UTF-8)';
 
 use Log::Log4perl qw(:easy);
-use JSON::MaybeXS ();
 use MediaWiki::API ();
 use File::Slurper qw(read_text write_text);
 
@@ -111,29 +110,22 @@ my %pagesContent = getPageGroups(map {@{$pageTitles{$_}}} @{$groups});
 my (@localChange, @wikiChange);
 # Hold all changes for later
 my %changes;
-# Decoder for JSON read from local files; encoding handled by encodeGroupJSON.
-# I wonder if it's smarter to have the library export the template, and just use
-# that for decoding too?  Maybe stupid but it would mean I could move
-# JSON::MaybeXS out of here and it would just be in the library?  FIXME TODO
-# Also, should I use decode_json and encode_json instead of encode and decode?
-# Gets annoying, and means using Encode to handle non-ascii script, I think?
-# https://metacpan.org/pod/JSON::MaybeXS TODO FIXME
-my $jsonDecoder = JSON::MaybeXS->new;
 foreach my $group (@{$groups}) {
   my %queryHash = %{${$groupsStore}{$group}};    # Just the specific rights hash we want
   my $queryJSON;                                 # JSON will only be built from the query if there are any updates
 
   # Check if local records have changed.  Would be good to check this early,
-  # just in case something is wrong.  Would be even better to just create the
-  # damn file if need be.  Remind me why I care about the local files? TODO
+  # just in case something is wrong.  decodeJSON treats a missing or empty file
+  # as if were valid but empty JSON (aka `{}`) but carps a bit.  Remind me why I
+  # care about the local files?  TODO
   my $file = $group.'.json';
+  my $path = "$scriptDir/$file";
 
-  # read_text and write_text don't need the die since they throw their own
-  # exceptions (<https://rt.cpan.org/Public/Bug/Display.html?id=114341>) so I
-  # should maybe test them? FIXME TODO An empty/missing file will fail in
-  # cmpJSON in the next line.
-  my $fileJSON = read_text("$scriptDir/$file");
-  my ($fileState, $fileAdded, $fileRemoved) = cmpJSON(\%queryHash, $jsonDecoder->decode($fileJSON));
+  # read_text handles it's own errors--see below note for write_text--but we can
+  # at least check the file exists before reading, allowing decodeJSON to just
+  # treat a missing file as empty JSON and carry on
+  my $fileJSON = -e $path ? read_text($path) : undef;
+  my ($fileState, $fileAdded, $fileRemoved) = cmpJSON(\%queryHash, decodeJSON($fileJSON, $file, 1));
 
   my $note;
   if ($fileState) {
@@ -141,9 +133,11 @@ foreach my $group (@{$groups}) {
     $note = "$file changed: ".changeSummary($fileAdded, $fileRemoved)."\n";
 
     # Build JSON from the received query now that we need it
-    $queryJSON = encodeGroupJSON(\%queryHash);
-    # Write changes, handles it's own errors, see above note for read_text
-    write_text("$scriptDir/$file", $queryJSON);
+    $queryJSON = encodeJSON(\%queryHash);
+    # Write changes.  read_text and write_text throw their own exceptions and so
+    # don't need the die, but I could test them?  Or use eval as in
+    # (<https://rt.cpan.org/Public/Bug/Display.html?id=114341>)? FIXME TODO
+    write_text($path, $queryJSON);
 
     push @{$changes{addedFiles}},   mapGroups($group, \@{$fileAdded});
     push @{$changes{removedFiles}}, mapGroups($group, \@{$fileRemoved});
@@ -157,7 +151,7 @@ foreach my $group (@{$groups}) {
   my @wikiNotes;
   foreach my $title (@{$pageTitles{$group}}) {
     my $wikiJSON = $pagesContent{$title}[1];
-    my ($wikiState, $wikiAdded, $wikiRemoved) = cmpJSON(\%queryHash, $jsonDecoder->decode($wikiJSON));
+    my ($wikiState, $wikiAdded, $wikiRemoved) = cmpJSON(\%queryHash, decodeJSON($wikiJSON, $title));
     next if !$wikiState;
 
     my $summary  = changeSummary($wikiAdded, $wikiRemoved);
@@ -175,7 +169,7 @@ foreach my $group (@{$groups}) {
 
       # Build JSON if not already done so above; only likely if the wiki is out
       # of date but the local files aren't for some reason
-      $queryJSON ||= encodeGroupJSON(\%queryHash);
+      $queryJSON ||= encodeJSON(\%queryHash);
       my $editResponse =
 	$mw->edit({action        => 'edit',
 		   assert        => 'user',

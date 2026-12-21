@@ -10,22 +10,17 @@
 - [ ] Consider retry?  Or does it just complicate my set up?
 - [ ] Catch login errors?  Something weird.
 - [ ] Note temporary access grants?
-- [ ] Test jobs.yaml?
 - [ ] It's possible for long- or slow-running tests to fail on `withTimestamp`, if the two calls to `localtime` are separated.  This is bad but also stupidly pointless.  I don't feel like using or adding `Test::MockModule` to the cpanfile here, so the thing to do is probably add `$now //= time;` to the subroutine, and invoke `localtime $now` there, then do the same in the unit test, defining e.g. `my $fixed_time = time;` so that everything runs at the same time.  But then we don't have perfect coverage, unless we test everything that leads to the same issue!  Can just ignore the coverage there.
 
 ## Main script
 
 - Split out main loop somehow
-- [ ] Move some JSON `decode` and `encode` stuff to library?
-  - [ ] Also, use `eval` or whatever to catch errors in `decode`, etc.
 - [ ] Possible to improve note creation?
 - [ ] If I completely rework the main loop for each group, the note can just be saved, and can use that for the email/output message?  Would avoid some extraneous stuff (`@localChange`, `@wikiChange`, etc.)
 - [ ] Maybe split cmpJSON?  Why?  Figure out JSON::MaybeXS, etc.  Tricky.
 - [ ] Somehow handle MediaWiki::API stuff, maybe OO?  Ugh
 - [ ] Log::Log4perl stuff only in main script, getConfig, and various API-related things.  Could do that only in separate module?  Stupid?  Definitely stupid.  But maybe a way to handle config...?
 - [ ] Test `File::Slurper` imports, and better check in main script (`-R`, `-W`, `-e`, `-f`, `-s`).  See <https://rt.cpan.org/Public/Bug/Display.html?id=114341> and <https://github.com/Leont/file-slurp-sane/issues/9>
-- [ ] Something better when the JSON is invalid.  Dies at `my ($fileState, $fileAdded, $fileRemoved) = cmpJSON(\%queryHash, $jsonTemplate->decode($fileJSON));` with `FATAL: malformed JSON string, neither tag, array, object, number, string or atom, at character offset 0 (before "(end of string)") at ...`.  I could do something better there?
-  - [ ] Could do something similar in `cmpJSON` to what `findArbComJSON` does with `decode`?  Maybe move all `JSON::MaybeXS` stuff into the library, handle it there?
 
 ## ArbCom Members
 
