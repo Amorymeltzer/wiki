@@ -27,7 +27,7 @@ BEGIN {
 
 # Allow script to be run from elsewhere by prepending the local library to @INC
 use lib $scriptDir.'/lib';
-use AmoryBot::CratHighlighter qw(apiWarnings botShutoffs buildMW changeSummary checkEditResponse chooseArbCom cmpJSON configLogging createEmail decodeJSON emptyGroups encodeJSON fetchAllUsers findLocalGroupMembers findStewardMembers mapGroups processPagesData withTimestamp);
+use AmoryBot::CratHighlighter qw(apiWarnings botShutoffs buildEditSummary buildMW changeSummary checkEditResponse chooseArbCom cmpJSON configLogging createEmail decodeJSON emptyGroups encodeJSON fetchAllUsers findLocalGroupMembers findStewardMembers mapGroups processPagesData withTimestamp);
 
 # Output to terminal in utf-8, Alaa and Torai friendly
 binmode STDOUT, ':encoding(UTF-8)';
@@ -170,11 +170,7 @@ foreach my $group (@{$groups}) {
     push @{$changes{removedPages}}, mapGroups($group, \@{$wikiRemoved});
 
     if (!$opts{P}) {
-      # Multifaceted and overly-verbose edit summaries are the best!
-      my $editSummary = 'Update: '.$summary;
-      # Include the count of the specific group
-      my $count = scalar keys %queryHash;
-      $editSummary .= " ($count total) ([[$userPage/crathighlighter|bot edit]])";
+      my $editSummary = buildEditSummary($summary, scalar keys %queryHash, "$userPage/crathighlighter");
 
       # Build JSON if not already done so above; only likely if the wiki is out
       # of date but the local files aren't for some reason

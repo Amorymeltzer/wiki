@@ -18,15 +18,15 @@ AmoryBot::CratHighlighter
 
 =head1 VERSION
 
-Version 0.8.18
+Version 0.8.19
 
 =cut
 
-our $VERSION = '0.8.18';
+our $VERSION = '0.8.19';
 
 # Actually allow methods to be exported
 use Exporter 'import';
-our @EXPORT_SCRIPT = qw(apiWarnings botShutoffs buildMW changeSummary checkEditResponse chooseArbCom cmpJSON configLogging createEmail emptyGroups encodeJSON decodeJSON fetchAllUsers findLocalGroupMembers findStewardMembers mapGroups processPagesData withTimestamp);
+our @EXPORT_SCRIPT = qw(apiWarnings botShutoffs buildEditSummary buildMW changeSummary checkEditResponse chooseArbCom cmpJSON configLogging createEmail emptyGroups encodeJSON decodeJSON fetchAllUsers findLocalGroupMembers findStewardMembers mapGroups processPagesData withTimestamp);
 our @EXPORT_DEBUG  = qw(buildNote   dieNice     findArbComJSON findArbComMembers getPageContent mwErrorMessage oxfordComma);
 our @EXPORT_OK     = (@EXPORT_SCRIPT, @EXPORT_DEBUG);
 our %EXPORT_TAGS   = (script => \@EXPORT_SCRIPT, debug => \@EXPORT_DEBUG, all => \@EXPORT_OK);
@@ -68,6 +68,8 @@ my $jsonTemplate = JSON::MaybeXS->new(canonical => 1, indent => 1, space_after =
 =item * L</decodeJSON>
 
 =item * L</changeSummary>
+
+=item * L</buildEditSummary>
 
 =item * L</oxfordComma>
 
@@ -489,11 +491,26 @@ sub changeSummary {
   return $change;
 }
 
+=head2 buildEditSummary
+
+Build up an edit summary for edits on the wiki with a string from
+L</changeSummary>, the number of users in the group, and a link to indicate this
+is a bot edit.
+
+=cut
+
+sub buildEditSummary {
+  my ($summary, $count, $botLink) = @_;
+  croak "$errData for edit summary" if (!$summary || !$count || !$botLink);
+
+  # Multifaceted and overly-verbose edit summaries are the best!
+  return "Update: $summary ($count total) ([[$botLink|bot edit]])";
+}
+
 =head2 oxfordComma
 
 =cut
 
-# Oxford comma
 sub oxfordComma {
   my @list = @_;
   if (scalar @list < 3) {
