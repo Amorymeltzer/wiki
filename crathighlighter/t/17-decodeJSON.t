@@ -21,12 +21,8 @@ like(exception {decodeJSON(" \n\t",    'w.json')}, qr/w\.json is missing or empt
 like(exception {decodeJSON('{"A": 1,', 't.json')}, qr/t\.json is not valid JSON/,   'Stop short');
 like(exception {decodeJSON('not JSON', 'g.json')}, qr/g\.json is not valid JSON/,   'Not JSON');
 like(exception {decodeJSON('[]',       'a.json')}, qr/a\.json is not a hashRef/,    'Array');
-# Okay, annoying.  Old JSON::PP versions (pre v4, before 2018/2019) reject bare
-# scalars itself, but modern versions send back undef, so this could be two
-# different errors, depending on where the test runs.  I *thought* Toolforge had
-# modern JSON::PP, but the kubernetes test failed this one?  The webservice was
-# fine?  I should check what was actually run, but for now...
-like(exception {decodeJSON('null', 'n.json')}, qr/n\.json is not (?:a hashRef|valid JSON)/, 'Null');
+# See note in decodeJSON
+like(exception {decodeJSON('null',     'n.json')}, qr/n\.json is not valid JSON/,   'Null');
 
 # Some basic test cases
 is_deeply(decodeJSON('{"A": 1, "B C": 1}', 'test.json'),            {'A' => 1, 'B C' => 1},            'Valid');

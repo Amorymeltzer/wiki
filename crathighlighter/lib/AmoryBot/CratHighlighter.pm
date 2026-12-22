@@ -41,8 +41,9 @@ my $errPage = 'No page data in query result';
 # get too many because of formatting changes.
 my $maxArbs = 15;
 
-# Template for generating JSON, sorted and prettyish
-my $jsonTemplate = JSON::MaybeXS->new(canonical => 1, indent => 1, space_after => 1);
+# Template for generating JSON, sorted and prettyish.  See note in decodeJSON
+# regarding allow_nonref
+my $jsonTemplate = JSON::MaybeXS->new(canonical => 1, indent => 1, space_after => 1, allow_nonref => 0);
 
 =head1 EXPORTS
 
@@ -452,6 +453,16 @@ sub decodeJSON {
   }
 
   my $dataRef;
+
+  # Okay, so.  JSON::MaybeXS tries to use Cpanel::JSON::XS, then JSON::XS, then
+  # finally JSON::PP.  All of these enable allow_nonref by default--which allows
+  # bare scalars like null or true, accepting any valid JSON value, not just
+  # Perl references--as of versions: 4.42 (2026-06-27), 4.0 (2018-11-16), and
+  # 4.0 (2018-12-07), respectively.  Toolforge Cpanel::JSON::XS is version 4.37
+  # (pre-change) but the Kubernetes image jobs run on Cpanel::JSON::XS version
+  # 4.83 (post-change).  So there's a difference in how these things get
+  # handled.  We default to turning it off, since it's maybe slightly better,
+  # but also we don't need this to treat those values as valid.
   eval {$dataRef = $jsonTemplate->decode($text); 1} or croak "$label is not valid JSON: $EVAL_ERROR";
   croak "$label is not a hashRef" if ref $dataRef ne 'HASH';
 
