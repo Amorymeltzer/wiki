@@ -5,7 +5,7 @@ use 5.036;
 
 use AmoryBot::CratHighlighter qw(cmpJSON);
 use Test::More;
-use Test::Fatal;
+use Test::Fatal qw(exception);
 
 # List users from each group.  Essentially cribbed from file.t/file.json, but
 # without the one overlapper (Xaosflux)
@@ -30,7 +30,7 @@ my %tests = (empty             => [([]) x 4],
 	    );
 
 my $count = scalar keys %tests;
-plan tests => 4 + 3 * $count;
+plan tests => 7 + 3 * $count;
 
 # First one technically excessive
 like(exception {cmpJSON()},         qr/Missing data/,            'Mising queryRef');
@@ -51,6 +51,16 @@ foreach my $test (sort keys %tests) {
   is_deeply(\@{$fileRemoved}, \@{$tests{$test}[3]}, "$test - Removed");
 }
 
+# We ignore the value, since it's always 1, but just confirm that nothing craps
+# out if there's a falsy value
+is_deeply([cmpJSON({A => 1, C => 1}, {A => 0, B => 1})], [1, ['C'], ['B']], 'Presence, not value');
+
+# Neither hash gets modified
+my %queryCheck  = (A => 1, B => 1);
+my %objectCheck = (B => 1, C => 1);
+cmpJSON(\%queryCheck, \%objectCheck);
+is_deeply(\%queryCheck,  {A => 1, B => 1}, 'queryRef unchanged');
+is_deeply(\%objectCheck, {B => 1, C => 1}, 'objectRef unchanged');
 
 
 # Turn an array into a lookup hash, just for the sake of making matching the

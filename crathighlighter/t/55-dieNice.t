@@ -10,7 +10,7 @@ use Test::Fatal qw(exception);
 like(exception {dieNice()},                           qr/Missing data/,                      'No mw');
 like(exception {dieNice({})},                         qr/No error in MediaWiki::API object/, 'No error object');
 like(exception {dieNice({error => {}})},              qr/No error in MediaWiki::API object/, 'No code');
-like(exception {dieNice({error => {code => undef}})}, qr/No error in MediaWiki::API object/, 'Falsey code');
+like(exception {dieNice({error => {code => undef}})}, qr/No error in MediaWiki::API object/, 'Falsy code');
 
 
 # Each known code in mwErrorMessage

@@ -295,8 +295,7 @@ sub chooseArbCom {
   if ($wiki) {
     return ($wiki, "ArbCom JSON unusable, using wikitext: $jsonErr") if !$json;
 
-    # cmpJSON eats its second argument, so give it a copy
-    my ($differs, $added, $removed) = cmpJSON($json, {$wiki->%*});
+    my ($differs, $added, $removed) = cmpJSON($json, $wiki);
     return ($wiki) if !$differs;
     return ($wiki, 'ArbCom pages disagree, using wikitext.  JSON vs wikitext: '.changeSummary($added, $removed));
   }
@@ -369,42 +368,28 @@ sub processPagesData {
 
 =head2 cmpJSON
 
+Compare hash from the query with the hash from the file's JSON object, returning
+whether they are equal or not, along with arrayRefs of the names added and
+removed to and from the JSON object.
+
 =cut
 
-# Compare hash from the query with the hash from the file's JSON object, return
-# negated equality and arrayrefs of names added/removed to/from the JSON object
 sub cmpJSON {
   my ($queryRef, $objectRef) = @_;
   croak $errData if (!$queryRef || !$objectRef);
 
-  croak 'queryRef not a hashref' if ref $queryRef ne ref {};
-  croak 'objectRef not a hashref' if ref $objectRef ne ref {};
+  croak 'queryRef not a hashref'  if ref $queryRef ne 'HASH';
+  croak 'objectRef not a hashref' if ref $objectRef ne 'HASH';
 
+  # Check who is in one list and not the other.  Only presence matters (not that
+  # values are ever anything other than 1), and this way neither hash is
+  # modified.  There are some ways to short-circuit things and speed up an
+  # initial check, but the downstream processing ends up being slower.
+  my @added   = sort grep {!exists $objectRef->{$_}} keys $queryRef->%*;
+  my @removed = sort grep {!exists $queryRef->{$_}} keys $objectRef->%*;
 
-  # Check array length first, which should be a quick short-circuit for most
-  # scenarios, then check if the stringified arrays are equivalent, using the
-  # null character to avoid blending items together, whereas otherwise A BC
-  # could look the same as AB C
-  if (keys %{$queryRef} == keys %{$objectRef} && (join "\0", sort keys %{$queryRef}) eq (join "\0", sort keys %{$objectRef})) {
-    # Nada
-    return (q{}, [], []);
-  }
-
-  # If not, we've got differences!  Check all the names from the query first,
-  # which determines if anyone new needs adding
-  my @added;
-  foreach (keys %{$queryRef}) {
-    # Match in the other file
-    if (!${$objectRef}{$_}) {
-      push @added, $_;
-    } else {
-      # Don't check again
-      delete ${$objectRef}{$_};
-    }
-  }
-
-  # 1 is the negated equality, indicating that yes, there are differences
-  return (1, [sort @added], [sort keys %{$objectRef}]);
+  # Perl's own truthiness, so q{} or 1
+  return (!!(@added || @removed), \@added, \@removed);
 }
 
 =head2 encodeJSON
