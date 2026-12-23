@@ -27,7 +27,7 @@ BEGIN {
 
 # Allow script to be run from elsewhere by prepending the local library to @INC
 use lib $scriptDir.'/lib';
-use AmoryBot::CratHighlighter qw(apiWarnings botShutoffs buildEditSummary buildMW changeSummary checkEditResponse chooseArbCom cmpJSON configLogging createEmail decodeJSON emptyGroups encodeJSON fetchAllUsers findLocalGroupMembers findStewardMembers mapGroups processPagesData withTimestamp);
+use AmoryBot::CratHighlighter qw(apiWarnings botShutoffs buildEditSummary buildGroups buildMW changeSummary checkEditResponse chooseArbCom cmpJSON configLogging createEmail decodeJSON encodeJSON fetchAllUsers mapGroups processPagesData withTimestamp);
 
 # Output to terminal in utf-8, Alaa and Torai friendly
 binmode STDOUT, ':encoding(UTF-8)';
@@ -277,11 +277,9 @@ sub getCurrentGroups {
   # belongs to a different, global list (agu rather than au) and arbcom isn't
   # real.  They'll both be added in due course.  suppress is used instead of
   # oversight since that's the actual group name now (ugh), but the page title
-  # is still at oversight.json, so I replace that here and in
-  # findLocalGroupMembers.
+  # is still at oversight.json, so buildGroups and findLocalGroupMembers will
+  # replace that.
   my @rights = qw (bureaucrat suppress checkuser interface-admin sysop);
-  # Will store hash of editors for each group.  Basically JSON as hash of hashes.
-  my %groupsData;
 
   # Get ArbCom.  Not ideal to rely upon the member list being updated, but the
   # Clerks are proficient and timely, and ArbCom membership is high-profile
@@ -339,29 +337,10 @@ sub getCurrentGroups {
   # Local groups need a loop for processing who goes where, but there are a lot
   # of sysops, so we need to either get the bot flag or iterate over everyone
   # every time; fetchAllUsers handles all that
-  my @localHashes = fetchAllUsers($mw, $groupsResponse, $groupsQuery, 'allusers');
+  my @localGroups = fetchAllUsers($mw, $groupsResponse, $groupsQuery, 'allusers');
 
-  ## Now that we've got all the data stored properly, it's pretty
-  ## straightforward to just go through 'em all!
-  # Go through each local group and find the people (technically the other way
-  # around)
-  %groupsData = findLocalGroupMembers(\@localHashes, \@rights);
-  # Stewards easy
-  %{$groupsData{steward}} = findStewardMembers($stewRef);
-  push @rights, qw (steward);
-  # ArbCom basically already done above
-  $groupsData{arbcom} = $acMembers;
-  unshift @rights, qw (arbcom);
-
-  # Rename suppress to oversight
-  s/suppress/oversight/ for @rights;
-
-  # Make sure nothing is empty, that'd be an error most likely
-  my @empty = emptyGroups(\%groupsData, \@rights);
-  die 'No members found for: '.join q{, }, @empty if @empty;
-
-  # Need to return references since we're doing hash and array
-  return (\%groupsData, \@rights);
+  # Now that we've got all the data, assemble the groups!
+  return buildGroups(\@localGroups, \@rights, $stewRef, $acMembers);
 }
 
 

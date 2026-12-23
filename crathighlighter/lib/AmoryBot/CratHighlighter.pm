@@ -26,8 +26,8 @@ our $VERSION = '0.8.19';
 
 # Actually allow methods to be exported
 use Exporter 'import';
-our @EXPORT_SCRIPT = qw(apiWarnings botShutoffs buildEditSummary buildMW changeSummary checkEditResponse chooseArbCom cmpJSON configLogging createEmail emptyGroups encodeJSON decodeJSON fetchAllUsers findLocalGroupMembers findStewardMembers mapGroups processPagesData withTimestamp);
-our @EXPORT_DEBUG  = qw(buildNote   dieNice     findArbComJSON findArbComMembers getPageContent mwErrorMessage oxfordComma);
+our @EXPORT_SCRIPT = qw(apiWarnings botShutoffs buildEditSummary buildGroups buildMW changeSummary checkEditResponse chooseArbCom cmpJSON configLogging createEmail encodeJSON decodeJSON fetchAllUsers mapGroups processPagesData withTimestamp);
+our @EXPORT_DEBUG  = qw(buildNote   dieNice     emptyGroups findArbComJSON findArbComMembers findLocalGroupMembers findStewardMembers getPageContent mwErrorMessage oxfordComma);
 our @EXPORT_OK     = (@EXPORT_SCRIPT, @EXPORT_DEBUG);
 our %EXPORT_TAGS   = (script => \@EXPORT_SCRIPT, debug => \@EXPORT_DEBUG, all => \@EXPORT_OK);
 
@@ -54,6 +54,8 @@ my $jsonTemplate = JSON::MaybeXS->new(canonical => 1, indent => 1, space_after =
 =item * L</findStewardMembers>
 
 =item * L</findLocalGroupMembers>
+
+=item * L</buildGroups>
 
 =item * L</findArbComMembers>
 
@@ -155,6 +157,45 @@ sub findLocalGroupMembers {
   $dataHash{oversight} = delete $dataHash{suppress};
 
   return %dataHash;
+}
+
+
+=head2 buildGroups
+
+Put together the pieces to create the list of every group's members.  Takes in
+local user data (coming in from L</fetchAllUsers>) and the list of rights then
+passes them to L</findLocalGroupMembers>; sends steward data through
+L</findStewardMembers>; and then just passes along the already-determined
+Arbitration Committee members.
+
+Returns a hash reference with the data (basically JSON as hash of hashes) and an
+array reference of group names, croaking if any group has no members.
+
+=cut
+
+sub buildGroups {
+  my ($localRef, $rightsRef, $stewRef, $acMembers) = @_;
+  croak $errData if (!$localRef || !$rightsRef || !$stewRef || !$acMembers);
+
+  # Go through each local group and find the people (technically the other way
+  # around)
+  my %groupsData = findLocalGroupMembers($localRef, $rightsRef);
+  # Stewards easy
+  $groupsData{steward} = {findStewardMembers($stewRef)};
+  # ArbCom basically already done above
+  $groupsData{arbcom} = $acMembers;
+
+  my @rights = ('arbcom', $rightsRef->@*, 'steward');
+
+  # Rename suppress to oversight
+  s/suppress/oversight/ for @rights;
+
+  # Make sure nothing is empty, that'd be an error most likely
+  my @empty = emptyGroups(\%groupsData, \@rights);
+  croak 'No members found for: '.join q{, }, @empty if @empty;
+
+  # Need to return references since we're doing hash and array
+  return (\%groupsData, \@rights);
 }
 
 
