@@ -9,7 +9,7 @@ use POSIX   qw(strftime);
 
 # Used in buildNote and createEmail
 use List::Util qw(uniqstr);
-# Used in decodeJSON, encodeJSON, and findArbComJSON
+# Used in decodeJSON, encodeJSON, findArbComJSON, and checkEditResponse
 use JSON::MaybeXS ();
 
 =head1 NAME
@@ -946,14 +946,15 @@ sub checkEditResponse {
   croak $errData if !$title;
   croak "No edit response for \"$title\"" if !$response;
 
-  my $edit   = $response->{edit} // {};
-  my $result = $edit->{result} // 'no result';
+  my $edit = $response->{edit} // {};
   # The only good one
-  return if $result eq 'Success';
+  return if ($edit->{result} // q{}) eq 'Success';
 
-  # Failures should have an explanation with a code and info
-  my $detail = join q{: }, grep {defined} $edit->@{qw(code info)};
-  croak "Edit of \"$title\" did not succeed: $result".($detail ? " ($detail)" : q{});
+  # Just dump the whole failure, since errors, captchas, spam filters, etc. each
+  # explain things differently.  Can't reuse $jsonTemplate/encodeJSON 'cause
+  # formatting.
+  my $detail = JSON::MaybeXS->new(canonical => 1)->encode($edit);
+  croak "Edit of \"$title\" did not succeed: $detail";
 }
 
 
