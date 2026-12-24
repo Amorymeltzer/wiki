@@ -74,9 +74,9 @@ sub checkEntries {
   my ($mwR, $opts) = @_;
 
   # Just to check we're still who we think we are
-  isa_ok($mw, 'MediaWiki::API', "\$mw $count");
+  isa_ok($mwR, 'MediaWiki::API', "\$mw $count");
 
-  my $cfg = $mw->{config};
+  my $cfg = $mwR->{config};
   is($cfg->{api_url},      ${$opts}{url},   "api_url $count");
   is($cfg->{retries},      ${$opts}{retry}, "retries $count");
 
@@ -94,8 +94,8 @@ sub checkEntries {
     is(&{$cfg->{on_error}}, $count == 1 ? 42 : 43, "on_error $count (42/43)");
   } else {
     # Defaults to dieNice (see 55-dieNice.t)
-    $mw->{error} = {code => 3, details => '42'};
-    is(exception {&{$cfg->{on_error}}}, exception {dieNice($mw)}, "on_error $count (dieNice)");
+    $mwR->{error} = {code => 3, details => '42'};
+    is(exception {&{$cfg->{on_error}}}, exception {dieNice($mwR)}, "on_error $count (dieNice)");
 
   }
 
@@ -106,8 +106,8 @@ sub checkEntries {
   } else {
     $agent = "(library by $shortUrl".'Amorymeltzer)'.$agent;
   }
-  is($mw->{ua}->agent, $agent, "UA $count");
-  note 'User agent: '.$mw->{ua}->agent;
+  is($mwR->{ua}->agent, $agent, "UA $count");
+  note 'User agent: '.$mwR->{ua}->agent;
 
   $count++;
   return;
