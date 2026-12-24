@@ -180,6 +180,7 @@ foreach my $group (@{$groups}) {
 		   assert        => 'user',
 		   title         => $title,
 		   basetimestamp => $pagesContent{$title}[2],    # Avoid edit conflicts
+		   nocreate      => 1,
 		   text          => $queryJSON,
 		   summary       => $editSummary,
 		   formatversion => 2
