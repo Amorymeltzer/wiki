@@ -12,12 +12,14 @@ use Getopt::Long qw(GetOptions);
 # Parse commandline options, strictly
 my %opts = ();
 GetOptions(\%opts, 'L', 'help' => sub {usage(0)}) or usage(1);
+# Any mistyped option also triggers usage, not used
+usage(1) if @ARGV;
 
 # Get ready for local lib by finding out where this script is.  Also used
 # elsewhere for logs and proper reading/writing of files
 my $scriptDir;
-use Cwd 'abs_path';
-use File::Basename 'dirname';
+use Cwd qw(abs_path);
+use File::Basename qw(dirname);
 
 BEGIN {
   $scriptDir = dirname abs_path __FILE__;
