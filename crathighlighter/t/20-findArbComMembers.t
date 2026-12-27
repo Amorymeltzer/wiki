@@ -9,8 +9,8 @@ use AmoryBot::CratHighlighter qw (findArbComMembers);
 use Test::More;
 use Test::Fatal qw(exception);
 
-my @testFiles = ('arbcom_members.txt', 'arbcom_members_former.txt', 'arbcom_members_elect.txt', 'arbcom_members_old.txt', 'arbcom_members_former_old.txt', 'arbcom_members_elect_old.txt', 'arbcom_members_elect_span_colon.txt', 'arbcom_members_elect_span_bold.txt');
-my %quirks    = (
+my @testFiles = ('arbcom_members.txt', 'arbcom_members_former.txt', 'arbcom_members_elect.txt', 'arbcom_members_hidden.txt', 'arbcom_members_old.txt', 'arbcom_members_former_old.txt', 'arbcom_members_elect_old.txt', 'arbcom_members_elect_span_colon.txt', 'arbcom_members_elect_span_bold.txt');
+my %quirks = (
   extraSpace   => ["#  {{user|Foo}}\n",                                                                                                  ['Foo']],
   trailingText => ["# {{user|Foo}} {{small|(chair)}}\n",                                                                                 ['Foo']],
   paddedName   => ["#{{user| Foo }}\n",                                                                                                  ['Foo']],
@@ -26,8 +26,10 @@ my %quirks    = (
   spacedPipe   => ["# {{ user | Foo }}\n",                                                                                               ['Foo']],
   electBare    => ["#{{user|Foo}}\n'''Arbitrators-elect'''\n#Bar\n",                                                                     ['Foo']],
   divElect     => ["#{{user|Foo}}\n<div id=\"Elect\">\n#{{user|Bar}}\n",                                                                 ['Foo']],
+  commented    => ["#{{user|Foo}}\n<!--\n#{{user|Bar}}\n-->\n#{{user|Baz}}\n",                                                           ['Baz', 'Foo']],
+  commentNote  => ["#{{user|Foo}}\n<!-- elected below -->\n#{{user|Bar}}\n",                                                             ['Bar', 'Foo']],
+  unclosed     => ["#{{user|Foo}}\n<!--\n#{{user|Bar}}\n",                                                                               ['Foo']],
   introNote    => ["Intro <!--\"Outgoing arbitrators\" are arbitrators who are elected-->\n#{{user|Foo}}\n#{{user|Bar}}\n",              ['Bar', 'Foo']]
-
 );
 
 plan tests => 4 + scalar @testFiles + scalar keys %quirks;

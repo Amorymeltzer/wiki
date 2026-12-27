@@ -212,6 +212,10 @@ sub findArbComMembers {
   my $templateText = shift;
   croak $errData if !$templateText;
 
+  # Remove any hidden comments, just in case they hide any trigger words.
+  # Unlikely historically, but hey, you never know!
+  $templateText =~ s/<!--.*?(?:-->|\z)//gs;
+
   my %tmpData;
   for (split /^/, $templateText) {
     # The acutal users, generously spaced with an option leading colon
