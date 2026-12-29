@@ -7,17 +7,17 @@
 # for confirmation for each item.  With some comments, can also detect
 # upstream changes as well as skip items marked with `/* --skipUpdate-- */`
 
-use 5.010;
-use strict;
-use warnings;
+use 5.036;
 
 use English;
 use utf8;
 
-use Term::ANSIColor;
+use autodie qw(system);
+
+use Term::ANSIColor qw(colored);
 use Config::General qw(ParseConfig);
-use MediaWiki::API;
-use File::Slurper qw(write_text);
+use MediaWiki::API  ();
+use File::Slurper   qw(write_text);
 
 # Default to modern.js but also accept any other .js file in this directory,
 # as of this writing only pedit.js has any such imports in them (my version of
@@ -55,7 +55,7 @@ foreach my $import (@jsFiles) {
   # Make sure we have stuff to process
   # Find all instances of mw.loader.load that target a specific revision
   # Intentionally dumb, the project will be matched later
-  my @loaders = `grep -io "mw\.loader\.load('\/\/.*\/w\/index.*&oldid=.*&action=.*" $import`;
+  my @loaders = `grep -io "mw.loader.load('//.*/w/index.*&oldid=.*&action=.*" $import`;
 
   if (!@loaders) {
     print colored ['yellow'], "No mw.loader.load lines to process in $import\n";
@@ -84,12 +84,12 @@ foreach my $import (@jsFiles) {
   foreach my $project (sort keys %lookup) {
     # Generic basis for each API query, will get reused for individual pages
     my %query = (
-                 action => 'query',
-                 prop => 'revisions',
-                 rvprop => 'ids',
-                 format => 'json',
-                 formatversion => '2'
-                );
+      action        => 'query',
+      prop          => 'revisions',
+      rvprop        => 'ids',
+      format        => 'json',
+      formatversion => '2'
+    );
     # Initialize with empty array, easier than handling it below
     @{$query{titles}} = ();
 
@@ -114,9 +114,7 @@ foreach my $import (@jsFiles) {
     $query{titles} = join q{|}, @{$query{titles}};
 
     # Open API and log in to each project
-    my $mw = MediaWiki::API->new({
-                                  api_url => "https://$project/w/api.php"
-                                 });
+    my $mw = MediaWiki::API->new({api_url => "https://$project/w/api.php"});
     $mw->{ua}->agent('Amorymeltzer/updateModernjs.pl (en-wp.org/wiki/User:Amorymeltzer) (via '.$mw->{ua}->agent.')');
     $mw->login({lgname => $conf{username}, lgpassword => $conf{password}});
 
@@ -143,8 +141,8 @@ foreach my $import (@jsFiles) {
       # This always feels like it should be easier to understand visually than
       # json/xml, but it never is.
       my @revisions = @{${$page}{revisions}};
-      my $newID = ${$revisions[0]}{revid};
-      my $oldID = ${$pagelookup{$title}}[0];
+      my $newID     = ${$revisions[0]}{revid};
+      my $oldID     = ${$pagelookup{$title}}[0];
 
       # Skip if no differences
       next if !$oldID || !$newID || $oldID == $newID;
@@ -154,20 +152,18 @@ foreach my $import (@jsFiles) {
       print "$title\n";
     }
 
-   # There are new differences, so let's diff 'em!
+    # There are new differences, so let's diff 'em!
     if (scalar @revids) {
       # Prepare new bulk query
       delete $query{titles};
-      $query{rvslots} = 'main'; # rvslots is so dumb
-      $query{rvprop} .= '|user|comment|timestamp|content';
+      $query{rvslots}  = 'main';                              # rvslots is so dumb
+      $query{rvprop}  .= '|user|comment|timestamp|content';
 
       $query{revids} = join q{|}, @revids;
 
       # Parse and organize response data
       my $contentResponse = $mw->api(\%query) or die $mw->{error}->{code}.': '.$mw->{error}->{details};
       foreach my $page (@{$contentResponse->{query}->{pages}}) {
-        # Goddammit
-        # my @revs = @{@{$contentResponse->{query}->{pages}}[0]->{revisions}};
         my @revs = @{$page->{revisions}};
 
         # IDs are unique, just use 'em
@@ -181,11 +177,11 @@ foreach my $import (@jsFiles) {
         @{$replacings{$page->{title}}} = ($oldID, $newID, $project, ${$revs[1]}{user}, ${$revs[1]}{comment}, ${$revs[1]}{timestamp});
 
 
-          # Getting bash to work from inside perl - whether by backticks,
-          # system, or IPC::Open3 - is one thing, but getting icdiff to work on
-          # strings of indeterminate length that each contain several special
-          # characters aka code is entirely different.  Writing to files is
-          # slower but easier.
+        # Getting bash to work from inside perl - whether by backticks,
+        # system, or IPC::Open3 - is one thing, but getting icdiff to work on
+        # strings of indeterminate length that each contain several special
+        # characters aka code is entirely different.  Writing to files is
+        # slower but easier.
         write_text($oldID, $pagelookup{$oldID});
         write_text($newID, $pagelookup{$newID});
       }
@@ -199,7 +195,7 @@ foreach my $import (@jsFiles) {
       print "\n";
       my ($old, $new, $project, $user, $comment, $timestamp) = @{$replacings{$title}};
 
-      print colored ['blue'], "$project/wiki/";
+      print colored ['blue'],  "$project/wiki/";
       print colored ['green'], "$title: ";
       # Note placeholders
       if (${$extraInfo{$title}}[1]) {
@@ -209,8 +205,8 @@ foreach my $import (@jsFiles) {
       }
       print colored ['green'], " $old to $new by $user ($timestamp): $comment\n";
 
-      my @args = ('bash', '-c', "icdiff $old $new");
-      system @args;
+      # icdiff, like diff, exits 1 when the files differ
+      system [0, 1], 'icdiff', $old, $new;
 
       print colored ['magenta'], "Update $title to revision $new by $user (Y or N)\n";
       my $confirm = <STDIN>;
@@ -226,8 +222,8 @@ foreach my $import (@jsFiles) {
 
     # Clean up
     foreach my $title (keys %replacings) {
-      unlink $replacings{$title}[0];
-      unlink $replacings{$title}[1];
+      unlink $replacings{$title}[0] or warn "Could not unlink $replacings{$title}[0]: $ERRNO";
+      unlink $replacings{$title}[1] or warn "Could not unlink $replacings{$title}[1]: $ERRNO";
     }
   } else {
     print colored ['blue'], "No scripts from $import need updating!\n";
