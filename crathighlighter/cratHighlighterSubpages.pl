@@ -135,15 +135,15 @@ foreach my $group (@{$groups}) {
 
   my $note;
   if ($fileState) {
-    push @localChange, $group;
-    $note = "$file changed: ".changeSummary($fileAdded, $fileRemoved, $init)."\n";
-
     # Build JSON from the received query now that we need it
     $queryJSON = encodeJSON(\%queryHash);
     # Write changes.  read_text and write_text throw their own exceptions and so
     # don't need the die, but I could test them?  Or use eval as in
     # (<https://rt.cpan.org/Public/Bug/Display.html?id=114341>)? FIXME TODO
     write_text($path, $queryJSON);
+
+    push @localChange, $group;
+    $note = "$file changed: ".changeSummary($fileAdded, $fileRemoved, $init)."\n";
 
     # Creating would list everyone, , so just note which groups were created
     if ($init) {
@@ -167,9 +167,6 @@ foreach my $group (@{$groups}) {
 
     my $summary  = changeSummary($wikiAdded, $wikiRemoved);
     my $wikiNote = "$file needs updating on-wiki at $title: $summary";
-
-    push @{$changes{addedPages}},   mapGroups($group, \@{$wikiAdded});
-    push @{$changes{removedPages}}, mapGroups($group, \@{$wikiRemoved});
 
     if (!$opts{P}) {
       my $editSummary = buildEditSummary($summary, scalar keys %queryHash, "$userPage/crathighlighter");
@@ -195,7 +192,10 @@ foreach my $group (@{$groups}) {
     }
     # One entry per changed page, so report pages rather than groups
     push @wikiChange, $group;
-    push @wikiNotes, "$wikiNote\n";
+    push @wikiNotes,  "$wikiNote\n";
+
+    push @{$changes{addedPages}},   mapGroups($group, \@{$wikiAdded});
+    push @{$changes{removedPages}}, mapGroups($group, \@{$wikiRemoved});
   }
 
   # Each location gets its own line after the file line (if any)
