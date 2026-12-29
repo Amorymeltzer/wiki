@@ -123,6 +123,7 @@ foreach my $import (@jsFiles) {
 
     # Check each page
     my @revids;
+    my %importedAs;    # oldid => title as imported
     foreach my $page (@{$response->{query}->{pages}}) {
       my $title = ${$page}{title};
 
@@ -149,6 +150,7 @@ foreach my $import (@jsFiles) {
 
       # Add to query
       push @revids, $oldID, $newID;
+      $importedAs{$oldID} = $title;
       print "$title\n";
     }
 
@@ -163,8 +165,24 @@ foreach my $import (@jsFiles) {
 
       # Parse and organize response data
       my $contentResponse = $mw->api(\%query) or die $mw->{error}->{code}.': '.$mw->{error}->{details};
+
+      # An imported oldid but under a different title means the page was moved.
+      # Check every page first, since the redirect could be listed before.
+      foreach my $page (@{$contentResponse->{query}->{pages}}) {
+        foreach my $rev (@{$page->{revisions}}) {
+          my $title = $importedAs{$rev->{revid}};
+          die "$title was moved to $page->{title}, update the import in $import\n" if defined $title && $title ne $page->{title};
+        }
+      }
       foreach my $page (@{$contentResponse->{query}->{pages}}) {
         my @revs = @{$page->{revisions}};
+        if (@revs != 2) {
+
+          my @got  = map {$_->{revid}} @revs;
+          my @bad  = sort keys %{$contentResponse->{query}{badrevids} // {}};
+          my $cont = $contentResponse->{continue} ? 'yes' : 'no';
+          die "$page->{title}: expected 2 revisions, got (@got); badrevids (@bad); truncated: $cont\n";
+        }
 
         # IDs are unique, just use 'em
         my $oldID = $revs[0]->{revid};
