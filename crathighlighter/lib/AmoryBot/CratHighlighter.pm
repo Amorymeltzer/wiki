@@ -218,8 +218,10 @@ sub findArbComMembers {
 
   my %tmpData;
   for (split /^/, $templateText) {
-    # The acutal users, generously spaced with an option leading colon
-    if (/^:?#\s*\{\{\s*[Uu]ser\s*\|\s*([^|}]+?)\s*\}\}/) {
+    # The acutal users, generously spaced with an optional leading colon.  The
+    # template can also pass the parameter explicitly, via 1= or User=, although
+    # to-date this has never happened?
+    if (/^:?#\s*\{\{\s*[Uu]ser\s*\|\s*(?:(?:1|[Uu]ser)\s*=\s*)?([^|}]+?)\s*\}\}/) {
       # Ensure we canonicalize the username, replacing underscores with spaces
       # and making sure the first character is uppercased
       $tmpData{ucfirst $1 =~ tr/_/ /r} = 1;
