@@ -65,8 +65,11 @@ my $oldSHA = gitSHA($repo);
 my $merge  = $repo->command('merge' => '--quiet', '--ff-only', 'origin/main');
 my @mergeE = $merge->stderr->getlines();
 $merge->close();
-if (scalar @mergeE) {
-  LOGDIE(@mergeE);
+# Ensure that only the exit status leads to failure: it seems like slow
+# checkouts can lead to printing progress updates to STDERR?
+if ($merge->exit) {
+  chomp @mergeE;
+  LOGDIE('git merge failed: '.join q{ }, @mergeE);
 } elsif (gitIsDirty($repo) || !gitOnMain($repo)) {    # Just to be safe
   LOGDIE('Repository dirty after pull');
 }
