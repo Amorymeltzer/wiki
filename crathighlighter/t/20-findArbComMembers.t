@@ -29,6 +29,7 @@ my %quirks = (
   commented    => ["#{{user|Foo}}\n<!--\n#{{user|Bar}}\n-->\n#{{user|Baz}}\n",                                                           ['Baz', 'Foo']],
   commentNote  => ["#{{user|Foo}}\n<!-- elected below -->\n#{{user|Bar}}\n",                                                             ['Bar', 'Foo']],
   unclosed     => ["#{{user|Foo}}\n<!--\n#{{user|Bar}}\n",                                                                               ['Foo']],
+  canonical    => ["#{{user|foo_bar}}\n",                                                                                                ['Foo bar']],
   introNote    => ["Intro <!--\"Outgoing arbitrators\" are arbitrators who are elected-->\n#{{user|Foo}}\n#{{user|Bar}}\n",              ['Bar', 'Foo']]
 );
 

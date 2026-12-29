@@ -47,6 +47,7 @@ my %quirks = (
   electTwice     => [makeContent(Foo => 'elect', Foo => 'elect'),         []],
   paddedName     => [makeContent(' Foo ' => 'active'),                    ['Foo']],
   underscore     => [makeContent('Girth_Summit' => 'active'),             ['Girth Summit']],
+  lowerFirst     => [makeContent('theleekycauldron' => 'active'),         ['Theleekycauldron']],
   extraKeys      => ['[{"user":"Foo","status":"active","note":"chair"}]', ['Foo']],
 
   unicode => [makeContent('Yamaguchi先生' => 'active', 'علاء' => 'inactive'), ['Yamaguchi先生', 'علاء']]

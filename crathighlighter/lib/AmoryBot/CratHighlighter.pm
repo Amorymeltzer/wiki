@@ -220,7 +220,9 @@ sub findArbComMembers {
   for (split /^/, $templateText) {
     # The acutal users, generously spaced with an option leading colon
     if (/^:?#\s*\{\{\s*[Uu]ser\s*\|\s*([^|}]+?)\s*\}\}/) {
-      $tmpData{$1} = 1;
+      # Ensure we canonicalize the username, replacing underscores with spaces
+      # and making sure the first character is uppercased
+      $tmpData{ucfirst $1 =~ tr/_/ /r} = 1;
     } elsif (%tmpData && /\b(?:elect(?:ed)?|outgoing|incoming)\b/i) {
       # Avoid listing former Arbs or Arbs-elect, which are occasionally found at
       # the bottom of the list during transitionary periods.  Once we've made it
@@ -280,9 +282,10 @@ sub findArbComJSON {
     ## no critic (ProhibitRefProtoOrProto).  Close but no cigar!
     croak "ArbCom members JSON entry $idx has no user" if !defined $user || ref $user || $user !~ /\S/;
 
-    # Remove stray whitespace and underscores
+    # Remove stray whitespace and underscores, ensure uppercased
     $user =~ tr/_/ /;
     $user =~ s/^\s+|\s+$//g;
+    $user = ucfirst $user;
 
     croak "ArbCom members JSON entry $idx ($user) has no status" if !defined $status;
     croak "ArbCom members JSON entry $idx ($user) has unknown status \"$status\"" if !exists $arbStatus{$status};
