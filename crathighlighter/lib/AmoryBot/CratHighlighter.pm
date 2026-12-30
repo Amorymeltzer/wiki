@@ -45,6 +45,9 @@ my $maxArbs = 15;
 # regarding allow_nonref
 my $jsonTemplate = JSON::MaybeXS->new(canonical => 1, indent => 1, space_after => 1, allow_nonref => 0);
 
+# MediaWiki truncates edit summaries at 497 to allow for '...'
+my $maxSummary = 497;
+
 =head1 EXPORTS
 
 =over 2
@@ -545,7 +548,7 @@ sub changeSummary {
 
 Build up an edit summary for edits on the wiki with a string from
 L</changeSummary>, the number of users in the group, and a link to indicate this
-is a bot edit.
+is a bot edit.  Tries not to go over the maximum length of 500.
 
 =cut
 
@@ -554,7 +557,16 @@ sub buildEditSummary {
   croak "$errData for edit summary" if (!$summary || !$count || !$botLink);
 
   # Multifaceted and overly-verbose edit summaries are the best!
-  return "Update: $summary ($count total) ([[$botLink|bot edit]])";
+  my $head = 'Update: ';
+  my $tail = " ($count total) ([[$botLink|bot edit]])";
+
+  # Trim the list
+  my $room = $maxSummary - length $head.$tail;
+  if (length $summary > $room) {
+    my $keep = $room - length ', ...';
+    $summary =~ s/\A(.{0,$keep})[,;].*/$1, .../s;
+  }
+  return $head.$summary.$tail;
 }
 
 =head2 oxfordComma
