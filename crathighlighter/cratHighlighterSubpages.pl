@@ -335,7 +335,7 @@ sub getCurrentGroups {
   # Sort out the ArbCom data head of time.  Let chooseArbCom do the work, and
   # put any warnings it spits out into the log.
   my ($acMembers, @acWarn) = chooseArbCom(\%groupsResponseData, $acTemplate, $acJSON);
-  WARN("$_\n") for @acWarn;
+  WARN($_) for @acWarn;
 
   # Local groups need a loop for processing who goes where, but there are a lot
   # of sysops, so we need to either get the bot flag or iterate over everyone
