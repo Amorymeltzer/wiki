@@ -13,6 +13,8 @@
 - [ ] It's possible for long- or slow-running tests to fail on `withTimestamp`, if the two calls to `localtime` are separated.  This is bad but also stupidly pointless.  I don't feel like using or adding `Test::MockModule` to the cpanfile here, so the thing to do is probably add `$now //= time;` to the subroutine, and invoke `localtime $now` there, then do the same in the unit test, defining e.g. `my $fixed_time = time;` so that everything runs at the same time.  But then we don't have perfect coverage, unless we test everything that leads to the same issue!  Can just ignore the coverage there.
 - [ ] Separate warn/error-only log?
 
+- [ ] Highlighter script: Deal with e.g. Template:@BAG.  Highlighting can be weird, plus userinfo stuff?  Bah.
+
 ## Main script
 
 - Split out main loop somehow
