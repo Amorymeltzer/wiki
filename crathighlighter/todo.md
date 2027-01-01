@@ -11,6 +11,7 @@
 - [ ] Catch login errors?  Something weird.
 - [ ] Note temporary access grants?
 - [ ] It's possible for long- or slow-running tests to fail on `withTimestamp`, if the two calls to `localtime` are separated.  This is bad but also stupidly pointless.  I don't feel like using or adding `Test::MockModule` to the cpanfile here, so the thing to do is probably add `$now //= time;` to the subroutine, and invoke `localtime $now` there, then do the same in the unit test, defining e.g. `my $fixed_time = time;` so that everything runs at the same time.  But then we don't have perfect coverage, unless we test everything that leads to the same issue!  Can just ignore the coverage there.
+- [ ] Separate warn/error-only log?
 
 ## Main script
 
@@ -24,6 +25,7 @@
 
 ## ArbCom Members
 
+- [ ] So, in at least one instance (<https://en.wikipedia.org/w/index.php?title=Wikipedia%3AArbitration_Committee%2FMembers.json&diff=1394295840&oldid=1389500253>) the JSON lists all members including the outgoing as `active`, which is fair-ish.  Is it worth changing things to include outgoing in the list of highlighted members?  Maybe get input on that?  Would be a change but if that's the way the JSON is going to be it's unavoidable.  Also means the max arbs limit doesn't work.
 - [ ] Watch log for ArbCom warnings.
 - [ ] If/when the JSON ArbCom members list is official, switch to using the JSON as accepted answer in `chooseArbCom`, not the wikitext.
 - [ ] Eventually retire `findArbComMembers`, `20-findArbComMembers.t`, the txt files, and then `chooseArbCom`.
